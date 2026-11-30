@@ -1,0 +1,125 @@
+import asyncio
+import socket
+
+loop = asyncio.EventLoop()
+order = []
+
+# --- Scheduling is deferred, never executed synchronously ---
+soon = loop.call_soon(function(task)
+	order.append("soon")
+end)
+assert(order.length == 0)
+assert(!soon.done)
+
+fired = loop.run_once(0.01)
+assert(fired == 1)
+assert(soon.done)
+assert(order[0] == "soon")
+
+# --- Timer based scheduling ---
+later = loop.call_later(0.02, function(task)
+	order.append("later")
+end)
+fired = loop.run_once(0.2)
+assert(fired >= 1)
+assert(order[1] == "later")
+assert(later.done)
+
+# --- Futures and done callbacks ---
+future = loop.create_future()
+assert(!future.done)
+future.add_done_callback(function(f)
+	order.append(f.result())
+end)
+future.set_result(42)
+assert(future.done)
+assert(future.result() == 42)
+assert(order[2] == 42)
+
+res = pcall(function() future.set_result(7) end)
+assert(!res[0])
+
+# --- Event primitive ---
+event = asyncio.Event()
+assert(!event.is_set())
+waiter = event.wait(loop, function(task)
+	order.append("event")
+end)
+assert(waiter != null)
+assert(!waiter.done)
+event.set()
+assert(event.is_set())
+assert(order[3] == "event")
+event.clear()
+assert(!event.is_set())
+
+# --- Lock primitive ---
+lock = asyncio.Lock()
+assert(!lock.is_locked())
+lock.acquire(loop, function(task) end)
+assert(lock.is_locked())
+pending = lock.acquire(loop, function(task)
+	order.append("lock")
+end)
+assert(pending != null)
+lock.release()
+assert(order[4] == "lock")
+assert(lock.is_locked())
+res = pcall(function() lock.release() end)
+assert(res[0])
+
+# --- run_until_complete returns a task result ---
+loop2 = asyncio.EventLoop()
+task2 = loop2.call_later(0.01, function(task)
+	task.set_result(99)
+end)
+value = loop2.run_until_complete(task2)
+assert(value == 99)
+assert(task2.done)
+
+# --- Cancellation prevents execution ---
+loop3 = asyncio.EventLoop()
+cancelled_ran = false
+doomed = loop3.call_later(5.0, function(task)
+	cancelled_ran = true
+end)
+doomed.cancel()
+assert(doomed.cancelled)
+assert(doomed.done)
+assert(loop3.run_once(0.01) == 0)
+assert(!cancelled_ran)
+
+# --- Real non-blocking socket I/O driven by select() ---
+pair = socket.socketpair()
+reader = pair[0]
+writer = pair[1]
+received = []
+
+read_task = loop.add_reader(reader, function(task)
+	received.append(reader.recv(32))
+end)
+assert(!read_task.done)
+
+write_task = loop.call_later(0.02, function(task)
+	writer.send("async-data")
+end)
+loop.run_until_complete(read_task)
+
+assert(received.length == 1)
+assert(received[0] == "async-data")
+assert(read_task.done)
+assert(write_task.done)
+
+# --- Invalid arguments are reported as runtime errors ---
+res = pcall(function() loop.call_soon(42) end)
+assert(!res[0])
+res = pcall(function() loop.call_later(-1, function(task) end) end)
+assert(!res[0])
+res = pcall(function() loop.add_reader(reader, 123) end)
+assert(!res[0])
+
+reader.close()
+writer.close()
+loop.close()
+assert(loop.closed)
+print("asyncio tests passed")

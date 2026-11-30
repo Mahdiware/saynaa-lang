@@ -12,7 +12,10 @@ READLINE       = enable
 
 CC             = gcc
 CCFLAGS        = -fPIC -MMD -MP
-LDFLAGS        = -lm -ldl -lpcre2-8
+# Native networking modules require OpenSSL (ssl module) and pthreads (local
+# HTTP/TLS servers). Override NET_LIBS when these live in a custom location.
+NET_LIBS       ?= -lssl -lcrypto -lpthread
+LDFLAGS        = -lm -ldl -lpcre2-8 $(NET_LIBS)
 OBJ_DIR        = obj/
 
 # 1. Dynamically check if the optionals folder exists

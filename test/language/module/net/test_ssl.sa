@@ -1,0 +1,70 @@
+import ssl
+import socket
+
+cert = "test/language/module/net/fixtures/server.crt"
+key = "test/language/module/net/fixtures/server.key"
+
+# --- TLS server context ---
+server_ctx = ssl.SSLContext("server")
+assert(server_ctx.server)
+server_ctx.load_cert_chain(cert, key)
+
+server = ssl.SSLServer(server_ctx)
+server.bind("127.0.0.1", 0)
+server.listen(8)
+server.route("GET", "/secure", 200, "secure pong")
+server.default(404, "not found")
+server.start()
+port = server.port()
+
+# --- Verified TLS client ---
+client_ctx = ssl.SSLContext("client")
+assert(!client_ctx.verify)
+client_ctx.load_verify_locations(cert)
+client_ctx.set_verify(true)
+assert(client_ctx.verify)
+
+raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+raw.connect("127.0.0.1", port)
+conn = ssl.wrap_socket(client_ctx, raw, "localhost")
+conn.do_handshake()
+assert(conn.verified())
+
+peer = conn.getpeercert()
+assert(peer != null)
+assert(peer["verified"])
+assert(str(peer["subject"]).find("localhost") >= 0)
+assert(peer["cipher"] != null)
+
+request = "GET /secure HTTP/1.1\r\nHost: localhost\r\n" +
+          "Connection: close\r\n\r\n"
+assert(conn.send(request) > 0)
+response = conn.recv(4096)
+assert(response.find("200 OK") >= 0)
+assert(response.find("secure pong") >= 0)
+conn.close()
+
+# --- Certificate verification failure ---
+untrusted = ssl.create_default_context()
+assert(untrusted.verify)
+raw2 = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+raw2.connect("127.0.0.1", port)
+bad_conn = ssl.wrap_socket(untrusted, raw2, "localhost")
+res = pcall(function() bad_conn.do_handshake() end)
+assert(!res[0])
+print("verification failure reported: " + res[1])
+bad_conn.close()
+
+# --- Argument validation ---
+res = pcall(function() ssl.SSLContext("bogus") end)
+assert(!res[0])
+res = pcall(function() ssl.wrap_socket(raw, raw) end)
+assert(!res[0])
+res = pcall(function()
+	ctx = ssl.SSLContext()
+	ctx.load_verify_locations("no-such-ca-file.pem")
+end)
+assert(!res[0])
+
+server.stop()
+print("ssl tests passed")

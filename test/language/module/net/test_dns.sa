@@ -1,0 +1,72 @@
+import dns
+import io
+
+# --- System resolver (works offline through /etc/hosts) ---
+info = dns.resolve("localhost")
+assert(info["hostname"] == "localhost")
+assert(info["addresses"].length >= 1)
+print("localhost -> " + info["addresses"][0])
+
+v4 = dns.lookup("localhost", dns.AF_INET)
+assert(v4.length >= 1)
+assert(v4[0] == "127.0.0.1")
+
+servers = dns.get_servers()
+print("configured nameservers: " + str(servers.length))
+
+print("reverse 127.0.0.1 -> " + str(dns.reverse("127.0.0.1")))
+
+res = pcall(function() dns.lookup("host-does-not-exist.invalid") end)
+assert(!res[0])
+
+res = pcall(function() dns.resolve("localhost", 999) end)
+assert(!res[0])
+
+# --- Raw response parsing (offline fixture) ---
+file = io.open("test/language/module/net/fixtures/dns_response.bin", "rb")
+raw = file.read()
+file.close()
+# `String.length` counts UTF-8 characters, so it is not meaningful for a
+# binary DNS packet. The parser below uses the raw byte length internally.
+message = dns.parse(raw)
+assert(message["id"] == 4660)
+assert(message["rcode"] == 0)
+assert(!message["truncated"])
+assert(message["answers"].length == 6)
+
+a = message["answers"][0]
+assert(a["type_name"] == "A")
+assert(a["name"] == "test.local")
+assert(a["data"] == "127.0.0.1")
+assert(a["ttl"] == 60)
+
+aaaa = message["answers"][1]
+assert(aaaa["type_name"] == "AAAA")
+assert(aaaa["data"] == "::1")
+
+cname = message["answers"][2]
+assert(cname["type_name"] == "CNAME")
+assert(cname["data"] == "alias.local")
+
+ns = message["answers"][3]
+assert(ns["type_name"] == "NS")
+assert(ns["data"] == "ns1.local")
+
+mx = message["answers"][4]
+assert(mx["type_name"] == "MX")
+assert(mx["data"] == "10 mail.local")
+
+txt = message["answers"][5]
+assert(txt["type_name"] == "TXT")
+assert(txt["data"] == "hello")
+
+res = pcall(function() dns.parse("short") end)
+assert(!res[0])
+
+res = pcall(function() dns.query("example.com", "BOGUS") end)
+assert(!res[0])
+
+res = pcall(function() dns.query("example.com", dns.A, "no-such-dns-host.invalid") end)
+assert(!res[0])
+
+print("dns tests passed")

@@ -15,6 +15,13 @@ set "pcre2_path=%project_root%deps\pcre2"
 set "pcre2_inc=/I"%pcre2_path%\include""
 set "pcre2_lib="%pcre2_path%\lib\pcre2-8-static.lib""
 
+:: Native networking modules: Winsock, pthread-style server threads (mapped
+:: to Windows threads) and OpenSSL for the ssl module.
+set "openssl_path=%project_root%deps\openssl"
+set "openssl_inc=/I"%openssl_path%\include""
+set "openssl_lib="%openssl_path%\lib\libssl.lib" "%openssl_path%\lib\libcrypto.lib""
+set "net_libs=ws2_32.lib !openssl_lib!"
+
 :: ----------------------------------------------------------------------------
 :: PARSE COMMAND LINE ARGUMENTS
 :: ----------------------------------------------------------------------------
@@ -92,7 +99,7 @@ if "!sources!"=="" (
     goto :FAIL
 )
 
-cl /nologo /c !add_defines! !pcre2_inc! !add_cflags! !cflags! !sources!
+cl /nologo /c !add_defines! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! !sources!
 if errorlevel 1 goto :FAIL
 
 :: 2. Create Library
@@ -102,12 +109,12 @@ if errorlevel 1 goto :FAIL
 
 :: 3. Compile CLI
 cd /d "!target_dir!cli"
-cl /nologo /c !add_defines! !pcre2_inc! !add_cflags! !cflags! "!project_root!src\saynaa\*.c"
+cl /nologo /c !add_defines! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! "!project_root!src\saynaa\*.c"
 if errorlevel 1 goto :FAIL
 
 :: 4. Final Link
 cd /d "!project_root!"
-cl /nologo !add_defines! "!target_dir!cli\*.obj" "!mylib!" !pcre2_lib! /Fe"saynaa.exe"
+cl /nologo !add_defines! "!target_dir!cli\*.obj" "!mylib!" !pcre2_lib! !net_libs! /Fe"saynaa.exe"
 if errorlevel 1 goto :FAIL
 
 echo Build Successful: saynaa.exe created.
