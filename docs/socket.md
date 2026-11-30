@@ -17,8 +17,9 @@ Creates a socket. Defaults to `AF_INET`, `SOCK_STREAM`, protocol `0`.
 `Socket(...)` constructs the same object directly.
 
 ### `socket.socketpair([type]) -> List`
-Returns two connected sockets. Uses `AF_UNIX` on POSIX systems where it is
-available; useful for local testing and for `asyncio` reader/writer tests.
+Returns two connected sockets. Uses `AF_UNIX` on POSIX systems and a real
+loopback TCP pair on Windows (Winsock has no `socketpair()` function); useful
+for local testing and for `asyncio` reader/writer tests.
 
 ## `Socket` methods
 

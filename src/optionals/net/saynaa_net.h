@@ -63,6 +63,11 @@
 #define NET_GETPID() getpid()
 #endif
 
+// Winsock must be initialized before any socket, resolver or select() call.
+// Safe to call repeatedly: initialization happens once per process and is
+// released at exit. It is a no-op on POSIX platforms.
+void netInitPlatform(void);
+
 // Set a runtime error only when the current fiber does not already have one.
 // The VM asserts when a second error is assigned to the same fiber.
 #define NET_ERROR(vm, ...)                  \

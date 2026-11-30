@@ -8,6 +8,34 @@
 #include <stdarg.h>
 
 /*****************************************************************************/
+/* PLATFORM INITIALIZATION                                                    */
+/*****************************************************************************/
+
+#ifdef _WIN32
+static void netWinsockShutdown(void) {
+  WSACleanup();
+}
+#endif
+
+void netInitPlatform(void) {
+#ifdef _WIN32
+  // Winsock is process-wide. Initialize exactly once, no matter how many VMs
+  // are created, and clean it up after all objects (and sockets) are gone.
+  static bool initialized = false;
+  if (initialized)
+    return;
+
+  initialized = true;
+  WSADATA data;
+  if (WSAStartup(MAKEWORD(2, 2), &data) != 0) {
+    initialized = false;
+    return;
+  }
+  atexit(netWinsockShutdown);
+#endif
+}
+
+/*****************************************************************************/
 /* BUFFERS                                                                    */
 /*****************************************************************************/
 
