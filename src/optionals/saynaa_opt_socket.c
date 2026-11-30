@@ -645,7 +645,8 @@ saynaa_function(_socketNew,
 
 saynaa_function(_socketPair,
                 "socket.socketpair([type:Number]) -> List",
-                "Returns two connected IPv4 TCP sockets bound to loopback.") {
+                "Returns two connected sockets. Uses AF_UNIX on POSIX and an "
+                "emulated loopback TCP pair on Windows.") {
   int argc = GetArgc(vm);
   if (!CheckArgcRange(vm, argc, 0, 1))
     return;
@@ -655,15 +656,60 @@ saynaa_function(_socketPair,
     return;
 
   int fds[2];
-// socketpair() is a POSIX call; Winsock defines AF_UNIX but has no function.
-#if defined(AF_UNIX) && !defined(_WIN32)
+  int domain = AF_UNIX;
+#ifdef _WIN32
+  // Winsock has no socketpair(). Emulate it with a real loopback TCP
+  // connection so that callers get two connected, bidirectional sockets.
+  int listener = (int) socket(AF_INET, type, 0);
+  if (listener == NET_INVALID_SOCKET) {
+    NET_ERRNO(vm, socket);
+    return;
+  }
+
+  struct sockaddr_in local;
+  memset(&local, 0, sizeof(local));
+  local.sin_family = AF_INET;
+  local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  local.sin_port = 0;
+  if (bind(listener, (const struct sockaddr*) &local, sizeof(local)) != 0 ||
+      listen(listener, 1) != 0) {
+    NET_ERRNO(vm, bind);
+    NET_CLOSE(listener);
+    return;
+  }
+
+  socklen_t local_length = sizeof(local);
+  if (getsockname(listener, (struct sockaddr*) &local, &local_length) != 0) {
+    NET_ERRNO(vm, getsockname);
+    NET_CLOSE(listener);
+    return;
+  }
+
+  fds[0] = (int) socket(AF_INET, type, 0);
+  if (fds[0] == NET_INVALID_SOCKET) {
+    NET_ERRNO(vm, socket);
+    NET_CLOSE(listener);
+    return;
+  }
+  if (connect(fds[0], (const struct sockaddr*) &local, local_length) != 0) {
+    NET_ERRNO(vm, connect);
+    NET_CLOSE(fds[0]);
+    NET_CLOSE(listener);
+    return;
+  }
+  fds[1] = (int) accept(listener, NULL, NULL);
+  NET_CLOSE(listener);
+  if (fds[1] == NET_INVALID_SOCKET) {
+    NET_ERRNO(vm, accept);
+    NET_CLOSE(fds[0]);
+    return;
+  }
+  domain = AF_INET;
+#else
   if (socketpair(AF_UNIX, type, 0, fds) != 0) {
     NET_ERRNO(vm, socketpair);
     return;
   }
-#else
-  NET_ERROR(vm, "socketpair is not supported on this platform.");
-  return;
 #endif
 
   reserveSlots(vm, 4);
@@ -674,7 +720,7 @@ saynaa_function(_socketPair,
       return;
     NetSocket* sock = (NetSocket*) GetSlotNativeInstance(vm, 2);
     sock->fd = fds[i];
-    sock->domain = AF_UNIX;
+    sock->domain = domain;
     sock->type = type;
     sock->protocol = 0;
     sock->closed = false;

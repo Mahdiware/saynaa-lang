@@ -4,6 +4,7 @@
  */
 
 #include "saynaa_optionals.h"
+#include "net/saynaa_net.h"
 
 // Standard libraries.
 void registerModuleMath(VM* vm);
@@ -31,6 +32,9 @@ void cleanupModuleTerm(VM* vm);
 
 // Registers the modules.
 void registerLibs(VM* vm) {
+  // On Windows every networking module depends on Winsock being initialized.
+  netInitPlatform();
+
   registerModuleMath(vm);
   registerModuleTypes(vm);
   registerModuleTime(vm);
