@@ -16,11 +16,22 @@ set "pcre2_inc=/I"%pcre2_path%\include""
 set "pcre2_lib="%pcre2_path%\lib\pcre2-8-static.lib""
 
 :: Native networking modules: Winsock, pthread-style server threads (mapped
-:: to Windows threads) and OpenSSL for the ssl module.
+:: to Windows threads) and OpenSSL for the ssl module. OpenSSL is optional at
+:: build time: without it the ssl module still imports but reports a clear
+:: runtime error instead of failing the whole build.
 set "openssl_path=%project_root%deps\openssl"
-set "openssl_inc=/I"%openssl_path%\include""
-set "openssl_lib="%openssl_path%\lib\libssl.lib" "%openssl_path%\lib\libcrypto.lib""
-set "net_libs=ws2_32.lib !openssl_lib!"
+set "openssl_inc="
+set "openssl_lib="
+set "ssl_define="
+set "net_libs=ws2_32.lib"
+if exist "!openssl_path!\include\openssl\ssl.h" (
+    set "openssl_inc=/I"!openssl_path!\include""
+    set "openssl_lib="!openssl_path!\lib\libssl.lib" "!openssl_path!\lib\libcrypto.lib""
+    set "net_libs=ws2_32.lib !openssl_lib!"
+) else (
+    echo OpenSSL headers not found in !openssl_path! - building ssl in compatibility mode.
+    set "ssl_define=/DNO_OPENSSL"
+)
 
 :: ----------------------------------------------------------------------------
 :: PARSE COMMAND LINE ARGUMENTS
@@ -99,7 +110,7 @@ if "!sources!"=="" (
     goto :FAIL
 )
 
-cl /nologo /c !add_defines! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! !sources!
+cl /nologo /c !add_defines! !ssl_define! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! !sources!
 if errorlevel 1 goto :FAIL
 
 :: 2. Create Library
@@ -109,7 +120,7 @@ if errorlevel 1 goto :FAIL
 
 :: 3. Compile CLI
 cd /d "!target_dir!cli"
-cl /nologo /c !add_defines! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! "!project_root!src\saynaa\*.c"
+cl /nologo /c !add_defines! !ssl_define! !pcre2_inc! !openssl_inc! !add_cflags! !cflags! "!project_root!src\saynaa\*.c"
 if errorlevel 1 goto :FAIL
 
 :: 4. Final Link

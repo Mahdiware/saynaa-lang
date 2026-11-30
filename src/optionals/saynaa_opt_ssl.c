@@ -6,6 +6,8 @@
 #include "net/saynaa_net.h"
 #include "net/saynaa_net_socket.h"
 
+#ifndef NO_OPENSSL
+
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
@@ -147,8 +149,8 @@ static void sslRouteListClear(NetRoute* route) {
 static void sslFillRoute(VM* vm, NetRoute* route, const char* method,
                          const char* path, int status, const char* body,
                          uint32_t body_length, int headers_slot) {
-  route->method = strdup((method != NULL && method[0] != '\0') ? method : "");
-  route->path = strdup((path != NULL && path[0] != '\0') ? path : "");
+  route->method = NET_STRDUP((method != NULL && method[0] != '\0') ? method : "");
+  route->path = NET_STRDUP((path != NULL && path[0] != '\0') ? path : "");
   route->body = (char*) malloc(body_length + 1);
   if (route->body != NULL) {
     if (body_length > 0)
@@ -214,15 +216,9 @@ static bool sslServerAccept(void* context, int client_fd) {
         memcpy(line, request_bytes.data, line_length);
         line[line_length] = '\0';
         char* save = NULL;
-#ifdef _WIN32
-        char* m = strtok_s(line, " ", &save);
-        char* p = strtok_s(NULL, " ", &save);
-        char* v = strtok_s(NULL, " ", &save);
-#else
-        char* m = strtok_r(line, " ", &save);
-        char* p = strtok_r(NULL, " ", &save);
-        char* v = strtok_r(NULL, " ", &save);
-#endif
+        char* m = NET_STRTOK_R(line, " ", &save);
+        char* p = NET_STRTOK_R(NULL, " ", &save);
+        char* v = NET_STRTOK_R(NULL, " ", &save);
         if (m != NULL && p != NULL && v != NULL) {
           snprintf(method, sizeof(method), "%s", m);
           snprintf(path, sizeof(path), "%s", p);
@@ -950,9 +946,43 @@ void registerModuleSsl(VM* vm) {
   ADD_METHOD(server, "stop", _sslServerStop, 0);
   ADD_METHOD(server, "port", _sslServerPort, 0);
 
+  reserveSlots(vm, 2);
+  setSlotHandle(vm, 0, module);
+  setSlotBool(vm, 1, true);
+  setAttribute(vm, 0, "available", 1);
+
   registerModule(vm, module);
   releaseHandle(vm, context);
   releaseHandle(vm, connection);
   releaseHandle(vm, server);
   releaseHandle(vm, module);
 }
+
+#else // !NO_OPENSSL
+
+// Portable fallback for builds made without OpenSSL development files. The
+// module still imports cleanly, but every call reports the missing dependency
+// instead of failing to compile or crashing at runtime.
+saynaa_function(_sslUnavailable, "ssl.* -> Var",
+                "The ssl module requires OpenSSL development files at build time.") {
+  SetRuntimeError(vm,
+                  "The ssl module requires OpenSSL. Rebuild Saynaa with "
+                  "OpenSSL headers and libraries available.");
+}
+
+void registerModuleSsl(VM* vm) {
+  Handle* module = NewModule(vm, "ssl");
+
+  REGISTER_FN(module, "create_default_context", _sslUnavailable, 0);
+  REGISTER_FN(module, "wrap_socket", _sslUnavailable, -1);
+
+  reserveSlots(vm, 2);
+  setSlotHandle(vm, 0, module);
+  setSlotBool(vm, 1, false);
+  setAttribute(vm, 0, "available", 1);
+
+  registerModule(vm, module);
+  releaseHandle(vm, module);
+}
+
+#endif // NO_OPENSSL

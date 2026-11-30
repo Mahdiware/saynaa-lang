@@ -20,14 +20,22 @@
 #include <time.h>
 
 #ifdef _WIN32
+#include <process.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <windows.h>
+#define NET_STRTOK_R(s, delim, save) strtok_s(s, delim, save)
+#define NET_STRDUP(s) _strdup(s)
+#define NET_STRCASECMP(a, b) _stricmp(a, b)
+#define NET_GETPID() _getpid()
 #define NET_CLOSE closesocket
 #define NET_SHUT_RDWR SD_BOTH
 #define NET_SHUT_WR SD_SEND
 #define NET_INVALID_SOCKET INVALID_SOCKET
 #define NET_FD(fd) ((SOCKET) (fd))
+// Winsock's timeval uses long for both fields; suseconds_t is POSIX-only.
+#define NET_TIME_T long
+#define NET_USECONDS_T long
 #else
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -44,6 +52,12 @@
 #define NET_SHUT_WR SHUT_WR
 #define NET_INVALID_SOCKET (-1)
 #define NET_FD(fd) (fd)
+#define NET_TIME_T time_t
+#define NET_USECONDS_T suseconds_t
+#define NET_STRTOK_R(s, delim, save) strtok_r(s, delim, save)
+#define NET_STRDUP(s) strdup(s)
+#define NET_STRCASECMP(a, b) strcasecmp(a, b)
+#define NET_GETPID() getpid()
 #endif
 
 // Set a runtime error only when the current fiber does not already have one.

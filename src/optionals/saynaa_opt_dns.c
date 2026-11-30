@@ -359,7 +359,7 @@ static bool dnsRawQuery(VM* vm, const char* name, uint16_t type,
     return false;
 
   NetBuffer query = {0};
-  uint16_t id = (uint16_t) ((getpid() & 0xffff) ^ (nanotime() & 0xffff));
+  uint16_t id = (uint16_t) ((NET_GETPID() & 0xffff) ^ (nanotime() & 0xffff));
   uint8_t header[DNS_HEADER_SIZE];
   header[0] = (uint8_t) (id >> 8);
   header[1] = (uint8_t) id;
@@ -457,15 +457,15 @@ static uint16_t dnsTypeArg(VM* vm, int slot, const char** text) {
     if (!ValidateSlotString(vm, slot, text, NULL))
       return 0;
     const char* name = *text;
-    if (strcasecmp(name, "A") == 0) return DNS_TYPE_A;
-    if (strcasecmp(name, "NS") == 0) return DNS_TYPE_NS;
-    if (strcasecmp(name, "CNAME") == 0) return DNS_TYPE_CNAME;
-    if (strcasecmp(name, "SOA") == 0) return DNS_TYPE_SOA;
-    if (strcasecmp(name, "PTR") == 0) return DNS_TYPE_PTR;
-    if (strcasecmp(name, "MX") == 0) return DNS_TYPE_MX;
-    if (strcasecmp(name, "TXT") == 0) return DNS_TYPE_TXT;
-    if (strcasecmp(name, "AAAA") == 0) return DNS_TYPE_AAAA;
-    if (strcasecmp(name, "SRV") == 0) return DNS_TYPE_SRV;
+    if (NET_STRCASECMP(name, "A") == 0) return DNS_TYPE_A;
+    if (NET_STRCASECMP(name, "NS") == 0) return DNS_TYPE_NS;
+    if (NET_STRCASECMP(name, "CNAME") == 0) return DNS_TYPE_CNAME;
+    if (NET_STRCASECMP(name, "SOA") == 0) return DNS_TYPE_SOA;
+    if (NET_STRCASECMP(name, "PTR") == 0) return DNS_TYPE_PTR;
+    if (NET_STRCASECMP(name, "MX") == 0) return DNS_TYPE_MX;
+    if (NET_STRCASECMP(name, "TXT") == 0) return DNS_TYPE_TXT;
+    if (NET_STRCASECMP(name, "AAAA") == 0) return DNS_TYPE_AAAA;
+    if (NET_STRCASECMP(name, "SRV") == 0) return DNS_TYPE_SRV;
     NET_ERROR(vm, "Unknown DNS record type '%s'.", name);
     return 0;
   }

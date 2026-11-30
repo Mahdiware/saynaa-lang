@@ -655,7 +655,8 @@ saynaa_function(_socketPair,
     return;
 
   int fds[2];
-#if defined(AF_UNIX)
+// socketpair() is a POSIX call; Winsock defines AF_UNIX but has no function.
+#if defined(AF_UNIX) && !defined(_WIN32)
   if (socketpair(AF_UNIX, type, 0, fds) != 0) {
     NET_ERRNO(vm, socketpair);
     return;

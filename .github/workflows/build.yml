@@ -102,6 +102,27 @@ jobs:
           }
         shell: pwsh
 
+      - name: Install OpenSSL (TLS Dependency)
+        run: |
+          vcpkg install openssl:x64-windows
+          $includeDir = "deps/openssl/include"
+          $libDir = "deps/openssl/lib"
+          if (!(Test-Path $includeDir)) { New-Item -ItemType Directory -Force -Path $includeDir }
+          if (!(Test-Path $libDir)) { New-Item -ItemType Directory -Force -Path $libDir }
+
+          $vcpkgRoot = "C:/vcpkg"
+          if (!(Test-Path $vcpkgRoot)) { $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT }
+
+          Copy-Item "$vcpkgRoot/installed/x64-windows/include/openssl" -Destination "$includeDir/" -Recurse -Force
+          Copy-Item "$vcpkgRoot/installed/x64-windows/lib/libssl.lib" -Destination "$libDir/" -Force
+          Copy-Item "$vcpkgRoot/installed/x64-windows/lib/libcrypto.lib" -Destination "$libDir/" -Force
+
+          # Dynamic runtime avoids MSVC /MD vs /MDd mismatches in debug builds;
+          # keep the DLLs next to saynaa.exe so the tests can load them.
+          Copy-Item "$vcpkgRoot/installed/x64-windows/bin/libssl-3-x64.dll" -Destination "." -Force
+          Copy-Item "$vcpkgRoot/installed/x64-windows/bin/libcrypto-3-x64.dll" -Destination "." -Force
+        shell: pwsh
+
       - name: Run build batch script
         run: cmd /c build.bat
 
