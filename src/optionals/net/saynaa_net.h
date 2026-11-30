@@ -36,6 +36,8 @@
 // Winsock's timeval uses long for both fields; suseconds_t is POSIX-only.
 #define NET_TIME_T long
 #define NET_USECONDS_T long
+// Winsock send()/recv() return int (SOCKET_ERROR == -1); ssize_t is POSIX.
+#define NET_SSIZE_T int
 #else
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -54,6 +56,7 @@
 #define NET_FD(fd) (fd)
 #define NET_TIME_T time_t
 #define NET_USECONDS_T suseconds_t
+#define NET_SSIZE_T ssize_t
 #define NET_STRTOK_R(s, delim, save) strtok_r(s, delim, save)
 #define NET_STRDUP(s) strdup(s)
 #define NET_STRCASECMP(a, b) strcasecmp(a, b)

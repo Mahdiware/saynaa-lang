@@ -393,9 +393,9 @@ static bool dnsRawQuery(VM* vm, const char* name, uint16_t type,
   bool answered = false;
   char response[DNS_BUFFER_SIZE];
   for (int attempt = 0; attempt < 2 && !answered; attempt++) {
-    ssize_t sent = sendto(fd, query.data, query.length, 0,
-                          (const struct sockaddr*) &address.addr,
-                          address.length);
+    NET_SSIZE_T sent = sendto(fd, query.data, (int) query.length, 0,
+                              (const struct sockaddr*) &address.addr,
+                              address.length);
     if (sent < 0) {
       NET_ERROR(vm, "Could not send DNS query: %s", strerror(errno));
       break;
@@ -408,8 +408,8 @@ static bool dnsRawQuery(VM* vm, const char* name, uint16_t type,
     }
     NetAddr from;
     socklen_t length = sizeof(from.addr);
-    ssize_t received = recvfrom(fd, response, sizeof(response), 0,
-                                (struct sockaddr*) &from.addr, &length);
+    NET_SSIZE_T received = recvfrom(fd, response, (int) sizeof(response), 0,
+                                    (struct sockaddr*) &from.addr, &length);
     if (received < DNS_HEADER_SIZE) {
       if (attempt == 0)
         continue;
