@@ -1,0 +1,70 @@
+import http
+
+# --- URL parsing ---
+url = http.parse_url("https://example.com:8443/a/b?q=1#frag")
+assert(url["scheme"] == "https")
+assert(url["host"] == "example.com")
+assert(url["port"] == 8443)
+assert(url["path"] == "/a/b?q=1#frag")
+assert(url["https"])
+assert(http.urlencode("a b&c") == "a%20b%26c")
+
+res = pcall(function() http.parse_url("ftp://example.com") end)
+assert(!res[0])
+
+# --- Local HTTP server ---
+server = http.Server()
+server.bind("127.0.0.1", 0)
+server.listen(8)
+server.route("GET", "/hello", 200, "hello world", {"X-Test": "yes"})
+server.route("POST", "/echo", 201, "{method}:{body}")
+server.route("PUT", "/echo", 200, "{method}:{body}")
+server.route("PATCH", "/echo", 200, "{method}:{body}")
+server.route("DELETE", "/echo", 200, "{method}:{body}")
+server.default(418, "unknown route")
+server.start()
+
+base = "http://127.0.0.1:" + str(server.port())
+
+r = http.get(base + "/hello")
+assert(r["status"] == 200)
+assert(r["body"] == "hello world")
+assert(r["headers"]["X-Test"] == "yes")
+
+headers = {"X-Custom": "client-value"}
+r = http.get(base + "/hello", headers)
+assert(r["status"] == 200)
+assert(r["body"] == "hello world")
+
+r = http.post(base + "/echo", "payload", headers)
+assert(r["status"] == 201)
+assert(r["body"] == "POST:payload")
+
+r = http.request("PUT", base + "/echo", "put-data")
+assert(r["status"] == 200)
+assert(r["body"] == "PUT:put-data")
+
+r = http.put(base + "/echo", "put-again")
+assert(r["body"] == "PUT:put-again")
+
+r = http.patch(base + "/echo", "patch-data")
+assert(r["body"] == "PATCH:patch-data")
+
+r = http.delete_request(base + "/echo", "delete-data")
+assert(r["body"] == "DELETE:delete-data")
+
+r = http.get(base + "/missing")
+assert(r["status"] == 418)
+
+# --- Failures ---
+res = pcall(function() http.get("not-a-url") end)
+assert(!res[0])
+
+res = pcall(function() http.get("http://127.0.0.1:1/nope") end)
+assert(!res[0])
+
+res = pcall(function() http.get(base + "/hello", 42) end)
+assert(!res[0])
+
+server.stop()
+print("http tests passed")

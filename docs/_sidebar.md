@@ -33,3 +33,8 @@
   * [term](term.md)
   * [lang](lang.md)
   * [package](package.md)
+  * [socket](socket.md)
+  * [http](http.md)
+  * [ssl](ssl.md)
+  * [asyncio](asyncio.md)
+  * [dns](dns.md)

@@ -20,6 +20,13 @@ void registerModuleCompile(VM* vm);
 void registerModuleDebug(VM* vm);
 void registerModuleZip(VM* vm);
 
+// Native networking modules.
+void registerModuleSocket(VM* vm);
+void registerModuleHttp(VM* vm);
+void registerModuleSsl(VM* vm);
+void registerModuleAsyncio(VM* vm);
+void registerModuleDns(VM* vm);
+
 void cleanupModuleTerm(VM* vm);
 
 // Registers the modules.
@@ -37,6 +44,12 @@ void registerLibs(VM* vm) {
   registerModuleDebug(vm);
   registerModuleRegex(vm);
   registerModuleZip(vm);
+
+  registerModuleSocket(vm);
+  registerModuleHttp(vm);
+  registerModuleSsl(vm);
+  registerModuleAsyncio(vm);
+  registerModuleDns(vm);
 }
 
 // Cleanup the modules.
