@@ -253,15 +253,9 @@ static bool httpPerform(VM* vm, const char* method, const char* url,
   if (first_end != NULL)
     *first_end = '\0';
   char* save = NULL;
-#ifdef _WIN32
-  char* version = strtok_s(line_copy, " ", &save);
-  char* status_text = strtok_s(NULL, " ", &save);
-  char* reason = strtok_s(NULL, "", &save);
-#else
-  char* version = strtok_r(line_copy, " ", &save);
-  char* status_text = strtok_r(NULL, " ", &save);
-  char* reason = strtok_r(NULL, "", &save);
-#endif
+  char* version = NET_STRTOK_R(line_copy, " ", &save);
+  char* status_text = NET_STRTOK_R(NULL, " ", &save);
+  char* reason = NET_STRTOK_R(NULL, "", &save);
   int status_code = (status_text != NULL) ? atoi(status_text) : 0;
   bool valid_status = version != NULL && strncmp(version, "HTTP/", 5) == 0 &&
                       status_text != NULL && status_code >= 100 && status_code <= 599;
@@ -577,8 +571,8 @@ static bool httpServerAccept(void* context, int client_fd) {
 static void httpServerFillRoute(VM* vm, NetRoute* route, const char* method,
                                 const char* path, int status, const char* body,
                                 uint32_t body_length, int headers_slot) {
-  route->method = strdup((method != NULL && method[0] != '\0') ? method : "");
-  route->path = strdup((path != NULL && path[0] != '\0') ? path : "");
+  route->method = NET_STRDUP((method != NULL && method[0] != '\0') ? method : "");
+  route->path = NET_STRDUP((path != NULL && path[0] != '\0') ? path : "");
   route->body = (char*) malloc(body_length + 1);
   if (route->body != NULL) {
     if (body_length > 0)

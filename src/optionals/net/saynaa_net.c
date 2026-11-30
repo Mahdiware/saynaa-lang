@@ -175,8 +175,8 @@ bool netSetTimeout(int fd, double seconds) {
                     sizeof(value)) == 0;
 #else
   struct timeval value;
-  value.tv_sec = (time_t) seconds;
-  value.tv_usec = (suseconds_t) ((seconds - (double) value.tv_sec) * 1000000.0);
+  value.tv_sec = (NET_TIME_T) seconds;
+  value.tv_usec = (NET_USECONDS_T) ((seconds - (double) value.tv_sec) * 1000000.0);
   return setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &value, sizeof(value)) == 0 &&
          setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &value, sizeof(value)) == 0;
 #endif
@@ -192,8 +192,8 @@ static bool netWait(int fd, bool write, double seconds) {
   FD_SET(NET_FD(fd), &set);
 
   struct timeval timeout;
-  timeout.tv_sec = (time_t) seconds;
-  timeout.tv_usec = (suseconds_t) ((seconds - (double) timeout.tv_sec) * 1000000.0);
+  timeout.tv_sec = (NET_TIME_T) seconds;
+  timeout.tv_usec = (NET_USECONDS_T) ((seconds - (double) timeout.tv_sec) * 1000000.0);
 
   int result;
   if (write)
@@ -455,23 +455,17 @@ bool netHttpReadRequest(int fd, NetHttpRequest* request) {
 
   *line_end = '\0';
   char* save = NULL;
-#ifdef _WIN32
-  char* method = strtok_s(raw.data, " ", &save);
-  char* path = strtok_s(NULL, " ", &save);
-  char* version = strtok_s(NULL, " ", &save);
-#else
-  char* method = strtok_r(raw.data, " ", &save);
-  char* path = strtok_r(NULL, " ", &save);
-  char* version = strtok_r(NULL, " ", &save);
-#endif
+  char* method = NET_STRTOK_R(raw.data, " ", &save);
+  char* path = NET_STRTOK_R(NULL, " ", &save);
+  char* version = NET_STRTOK_R(NULL, " ", &save);
   if (method == NULL || path == NULL || version == NULL) {
     netBufferFree(&raw);
     return false;
   }
 
-  request->method = strdup(method);
-  request->path = strdup(path);
-  request->version = strdup(version);
+  request->method = NET_STRDUP(method);
+  request->path = NET_STRDUP(path);
+  request->version = NET_STRDUP(version);
   if (request->method == NULL || request->path == NULL ||
       request->version == NULL) {
     netBufferFree(&raw);

@@ -6,8 +6,20 @@ certificate verification, CA configuration and encrypted sockets.
 ## Dependencies
 
 OpenSSL 1.1.1 or newer (`libssl`, `libcrypto`). The Makefile links `-lssl
--lcrypto`; Windows builds expect OpenSSL under `deps/openssl`. TLS versions
-below 1.2 are disabled.
+-lcrypto`; Windows builds detect OpenSSL headers under `deps/openssl` and link
+`libssl.lib`/`libcrypto.lib` when present. If the development files are absent,
+the build defines `NO_OPENSSL`: the module still imports, `ssl.available` is
+`false`, and every SSL call raises a clear runtime error explaining how to
+enable support. TLS versions below 1.2 are disabled in full builds.
+
+The Windows CI job installs the vcpkg `openssl:x64-windows` package and copies
+its headers, import libraries and DLLs into `deps/openssl` / the executable
+directory, so full TLS support is built and tested there.
+
+## Module constant
+
+`ssl.available` is `true` when this binary was built with OpenSSL and `false`
+in compatibility builds.
 
 ## Module functions
 

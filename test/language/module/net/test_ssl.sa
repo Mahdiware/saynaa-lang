@@ -1,6 +1,10 @@
 import ssl
 import socket
 
+# Builds made without OpenSSL development files still import the module, but
+# the TLS API reports the missing dependency; skip those tests in that case.
+if ssl.available
+
 cert = "test/language/module/net/fixtures/server.crt"
 key = "test/language/module/net/fixtures/server.key"
 
@@ -68,3 +72,7 @@ assert(!res[0])
 
 server.stop()
 print("ssl tests passed")
+
+else
+  print("ssl tests skipped: OpenSSL not available in this build")
+end

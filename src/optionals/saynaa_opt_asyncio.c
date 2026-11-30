@@ -298,8 +298,8 @@ static int asyncRunOnce(VM* vm, AsyncLoop* loop, double timeout) {
   }
 
   struct timeval tv;
-  tv.tv_sec = (time_t) wait_time;
-  tv.tv_usec = (suseconds_t) ((wait_time - (double) tv.tv_sec) * 1000000.0);
+  tv.tv_sec = (NET_TIME_T) wait_time;
+  tv.tv_usec = (NET_USECONDS_T) ((wait_time - (double) tv.tv_sec) * 1000000.0);
 
   int result;
   bool select_ready;
