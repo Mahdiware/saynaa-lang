@@ -255,6 +255,8 @@ static int asyncRunOnce(VM* vm, AsyncLoop* loop, double timeout) {
   int max_fd = -1;
   double next_deadline = -1;
   int watch_count = 0;
+  int read_count = 0;
+  int write_count = 0;
 
   for (AsyncTask* task = loop->tasks; task != NULL; task = task->next) {
     if (task->cancelled || task->done)
@@ -268,10 +270,13 @@ static int asyncRunOnce(VM* vm, AsyncLoop* loop, double timeout) {
       continue;
     if (task->fd < 0)
       continue;
-    if (task->kind == ASYNC_TASK_READ)
+    if (task->kind == ASYNC_TASK_READ) {
       FD_SET(NET_FD(task->fd), &read_set);
-    else
+      read_count++;
+    } else {
       FD_SET(NET_FD(task->fd), &write_set);
+      write_count++;
+    }
     if (task->fd > max_fd)
       max_fd = task->fd;
     watch_count++;
@@ -304,15 +309,30 @@ static int asyncRunOnce(VM* vm, AsyncLoop* loop, double timeout) {
   int result;
   bool select_ready;
   if (max_fd < 0) {
+    // Timer-only iteration: no socket to watch. POSIX select() with empty
+    // sets works as a high-resolution sleep, but Winsock fails the same call
+    // with WSAEINVAL (all descriptor sets empty), so sleep directly instead.
+#ifdef _WIN32
+    DWORD sleep_ms = (DWORD) (wait_time * 1000.0);
+    if (sleep_ms == 0 && wait_time > 0)
+      sleep_ms = 1;
+    Sleep(sleep_ms);
+    result = 0;
+#else
     result = select(0, NULL, NULL, NULL, &tv);
+#endif
   } else {
-    result = select(max_fd + 1, &read_set, &write_set, NULL, &tv);
+    // Winsock requires every non-NULL descriptor set to contain at least one
+    // socket; pass NULL for the sets that have none.
+    fd_set* read_ptr = read_count > 0 ? &read_set : NULL;
+    fd_set* write_ptr = write_count > 0 ? &write_set : NULL;
+    result = select(max_fd + 1, read_ptr, write_ptr, NULL, &tv);
   }
   select_ready = result > 0;
   if (result < 0) {
     free(fired);
     free(guards);
-    NET_ERROR(vm, "select() failed: %s", strerror(errno));
+    NET_ERROR(vm, "select() failed: %s", netLastErrorString());
     return 0;
   }
 

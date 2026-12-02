@@ -35,6 +35,30 @@ void netInitPlatform(void) {
 #endif
 }
 
+const char* netLastErrorString(void) {
+#ifdef _WIN32
+  // Winsock reports failures through WSAGetLastError(); errno is left
+  // untouched, which used to produce misleading "No error" messages.
+  DWORD error = WSAGetLastError();
+  if (error == 0)
+    return "no error";
+
+  static char message[256];
+  DWORD length = FormatMessageA(
+      FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, error,
+      0, message, (DWORD) sizeof(message), NULL);
+  if (length == 0)
+    return "unknown Winsock error";
+
+  while (length > 0 &&
+         (message[length - 1] == '\r' || message[length - 1] == '\n'))
+    message[--length] = '\0';
+  return message;
+#else
+  return strerror(errno);
+#endif
+}
+
 /*****************************************************************************/
 /* BUFFERS                                                                    */
 /*****************************************************************************/

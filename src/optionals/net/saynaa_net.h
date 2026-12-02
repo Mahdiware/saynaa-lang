@@ -68,6 +68,10 @@
 // released at exit. It is a no-op on POSIX platforms.
 void netInitPlatform(void);
 
+// Human readable text for the most recent platform socket error. Winsock does
+// not set errno, so on Windows this uses WSAGetLastError() instead.
+const char* netLastErrorString(void);
+
 // Set a runtime error only when the current fiber does not already have one.
 // The VM asserts when a second error is assigned to the same fiber.
 #define NET_ERROR(vm, ...)                  \
@@ -77,7 +81,7 @@ void netInitPlatform(void);
   } while (false)
 
 #define NET_ERRNO(vm, action) \
-  NET_ERROR(vm, #action " failed: %s", strerror(errno))
+  NET_ERROR(vm, #action " failed: %s", netLastErrorString())
 
 typedef struct {
   struct sockaddr_storage addr;
