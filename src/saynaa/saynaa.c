@@ -7,6 +7,7 @@
 
 #include "../shared/saynaa_bytecode.h"
 #include "../shared/saynaa_common.h"
+#include "../shared/saynaa_repl.h"
 #include "../utils/saynaa_utils.h"
 #include "argparse.h"
 
@@ -18,6 +19,15 @@ static bool typeAgain = 0;
 
 void signalHandler(int signum) {
   ASSERT(signum == SIGINT || signum == SIGTSTP, "Unexpected signal");
+  if (signum == SIGINT) {
+    // Let RunREPL() cancel only the block being collected. The exit policy
+    // below still applies at the primary prompt.
+    RequestReplInterrupt();
+    if (ReplAwaitingContinuation()) {
+      printf("\n");
+      return;
+    }
+  }
   if (!typeAgain) {
     printf("\n\aTo exit, press ^C again or ^D or type exit();\n");
     typeAgain++;

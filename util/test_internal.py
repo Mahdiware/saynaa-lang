@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent.resolve()
-TESTS = ("fatal_boundary", "bytecode_validation", "public_api")
+TESTS = ("fatal_boundary", "bytecode_validation", "public_api", "repl_regression")
 
 
 def run(cmd, **kwargs):

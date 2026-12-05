@@ -310,6 +310,15 @@ typedef struct sFunc {
 // A convenient macro to get the current function.
 #define _FN (compiler->func->ptr->fn)
 
+// Deliberate outcome of a parse. In REPL mode RESULT_UNEXPECTED_EOF is used as
+// the host-visible form of PARSE_INCOMPLETE; everything else is either a
+// complete submission or an invalid one.
+typedef enum {
+  PARSE_COMPLETE,
+  PARSE_INCOMPLETE,
+  PARSE_INVALID,
+} ParseStatus;
+
 // The context of the parsing phase for the compiler.
 typedef struct sParser {
   // The Parser needs a reference to the VM to allocate strings (for string
@@ -371,7 +380,8 @@ typedef struct sParser {
 
   bool repl_mode;
   bool parsing_class;
-  bool need_more_lines; //< True if we need more lines in REPL mode.
+  bool need_more_lines; //< True if the current EOF can be satisfied by more lines.
+  ParseStatus status;   //< Classification of the completed parse.
 
   // [has_errors] is for all kinds of errors. If it's set we don't terminate
   // the compilation since we can cascade more errors by continuing. But
@@ -504,6 +514,7 @@ static void parserInit(Parser* parser, VM* vm, Compiler* compiler,
   parser->has_errors = false;
   parser->has_syntax_error = false;
   parser->need_more_lines = false;
+  parser->status = PARSE_COMPLETE;
   parser->has_wildcard_import = false;
 }
 
@@ -541,6 +552,25 @@ static void compilerInit(Compiler* compiler, VM* vm, const char* source,
   // Cache the required built functions.
   compiler->bifn_list_join = findBuiltinFunction(vm, "list_join", 9);
   ASSERT(compiler->bifn_list_join >= 0, OOPS);
+}
+
+// Mark the current EOF as one that additional input can satisfy. Errors
+// reported after this point are withheld from the user in REPL mode so an
+// incomplete block is never shown as a finished (invalid) program.
+static void markNeedMoreLines(Compiler* compiler) {
+  if (compiler->parser.repl_mode)
+    compiler->parser.need_more_lines = true;
+}
+
+// Classify a parse once all tokens have been consumed. A parse is incomplete
+// only when an error occurred at an EOF that more input can complete; every
+// other error is a completed invalid submission.
+static ParseStatus classifyParseResult(const Parser* parser) {
+  if (!parser->has_errors)
+    return PARSE_COMPLETE;
+  if (parser->repl_mode && parser->need_more_lines)
+    return PARSE_INCOMPLETE;
+  return PARSE_INVALID;
 }
 
 /*****************************************************************************/
@@ -678,6 +708,11 @@ static void eatString(Compiler* compiler, bool single_quote) {
 
     if (c == '\0') {
       parser->current_char--; // Null byte is required by TK_EOF.
+      // An interpolation expression can span lines, so an unterminated string
+      // while one is still open is incomplete in interactive mode. The plain
+      // "abc form is a completed (invalid) input and is reported normally.
+      if (parser->si_depth > 0)
+        markNeedMoreLines(compiler);
       errorAt(compiler, makeErrToken(parser), "Non terminated string.");
       return;
     }
@@ -750,6 +785,11 @@ static void eatString(Compiler* compiler, bool single_quote) {
           break;
         case '\n':
           break; // Just ignore the next line.
+
+        case '\0':
+          // A trailing backslash continues the string on the next line.
+          markNeedMoreLines(compiler);
+          break;
 
         // '$' string is used for interpolation.
         case '$':
@@ -1347,11 +1387,8 @@ static bool matchLine(Compiler* compiler) {
 
   // If we're running on REPL mode, at the EOF and compile time error
   // occurred, signal the host to get more lines and try re-compiling it.
-  if (compiler->parser.repl_mode && !compiler->parser.has_errors) {
-    if (peek(compiler) == TK_EOF) {
-      compiler->parser.need_more_lines = true;
-    }
-  }
+  if (!compiler->parser.has_errors && peek(compiler) == TK_EOF)
+    markNeedMoreLines(compiler);
 
   return consumed;
 }
@@ -3928,6 +3965,7 @@ static void compileTryStatement(Compiler* compiler) {
   // tokens (nesting aware), record the header tokens, then restore the parser
   // and emit the real bytecode in the correct order.
   Parser saved_parser = compiler->parser;
+  bool scan_incomplete = false;
   int nesting = 0;
   for (;;) {
     // Inspect the token the real compiler would see next, then advance. The
@@ -3935,6 +3973,10 @@ static void compileTryStatement(Compiler* compiler) {
     // (important for `try catch ... end` with an empty body).
     _TokenType t = peek(compiler);
     if (t == TK_EOF) {
+      // In the REPL this is simply an unfinished block: ask for the next line
+      // instead of reporting a finished but invalid program.
+      markNeedMoreLines(compiler);
+      scan_incomplete = true;
       error(compiler, "Unexpected EOF while parsing try statement.");
       break;
     }
@@ -3954,18 +3996,30 @@ static void compileTryStatement(Compiler* compiler) {
     } else if (nesting == 0 && t == TK_CATCH) {
       lexToken(compiler); //< Exception class name.
       Token class_tk = compiler->parser.current;
+      if (class_tk.type == TK_EOF)
+        scan_incomplete = true;
       if (class_tk.type != TK_NAME) {
+        if (class_tk.type == TK_EOF)
+          markNeedMoreLines(compiler);
         errorAtCurrent(compiler, "Expected an exception class name after 'catch'.");
         scan_failed = true;
       } else {
         lexToken(compiler); //< 'as'.
+        if (compiler->parser.current.type == TK_EOF)
+          scan_incomplete = true;
         if (compiler->parser.current.type != TK_AS) {
+          if (compiler->parser.current.type == TK_EOF)
+            markNeedMoreLines(compiler);
           errorAtCurrent(compiler, "Expected 'as' after exception class.");
           scan_failed = true;
         } else {
           lexToken(compiler); //< Exception variable name.
           Token name_tk = compiler->parser.current;
+          if (name_tk.type == TK_EOF)
+            scan_incomplete = true;
           if (name_tk.type != TK_NAME) {
+            if (name_tk.type == TK_EOF)
+              markNeedMoreLines(compiler);
             errorAtCurrent(compiler, "Expected an exception variable name after 'as'.");
             scan_failed = true;
           } else {
@@ -3995,9 +4049,14 @@ static void compileTryStatement(Compiler* compiler) {
 
   bool scan_error = compiler->parser.has_syntax_error || compiler->parser.has_errors
                     || saved_parser.has_errors;
+  bool scan_need_more_lines = compiler->parser.need_more_lines || scan_incomplete;
   compiler->parser = saved_parser;
   compiler->parser.has_syntax_error = scan_error;
   compiler->parser.has_errors = scan_error;
+  // The lookahead runs on a copy of the parser; carry the incompleteness back
+  // so compile() can request another line instead of reporting a syntax error.
+  if (scan_need_more_lines)
+    markNeedMoreLines(compiler);
 
   if (compiler->parser.has_syntax_error) {
     if (catches != NULL)
@@ -4286,21 +4345,23 @@ Result compile(VM* vm, Module* module, const char* source, const CompileOptions*
     } \
   } while (false)
 
-  // Return the compilation result.
-  if (compiler->parser.has_errors) {
-    if (compiler->parser.repl_mode && compiler->parser.need_more_lines) {
-      UintBufferClear(&compiler->global_names, vm);
-      FREE_MAIN_FUNC_ARRAYS();
-      return RESULT_UNEXPECTED_EOF;
-    }
-    UintBufferClear(&compiler->global_names, vm);
-    FREE_MAIN_FUNC_ARRAYS();
-    return RESULT_COMPILE_ERROR;
-  }
+  // Return the compilation result using the explicit parse classification.
+  ParseStatus status = classifyParseResult(&compiler->parser);
+  compiler->parser.status = status;
   UintBufferClear(&compiler->global_names, vm);
   FREE_MAIN_FUNC_ARRAYS();
 #undef FREE_MAIN_FUNC_ARRAYS
-  return RESULT_SUCCESS;
+
+  switch (status) {
+    case PARSE_COMPLETE:
+      return RESULT_SUCCESS;
+    case PARSE_INCOMPLETE:
+      return RESULT_UNEXPECTED_EOF;
+    case PARSE_INVALID:
+      return RESULT_COMPILE_ERROR;
+  }
+  UNREACHABLE();
+  return RESULT_COMPILE_ERROR;
 }
 
 void compilerMarkObjects(VM* vm, Compiler* compiler) {
