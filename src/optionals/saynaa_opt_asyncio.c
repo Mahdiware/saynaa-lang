@@ -313,10 +313,25 @@ static int asyncRunOnce(VM* vm, AsyncLoop* loop, double timeout) {
     // sets works as a high-resolution sleep, but Winsock fails the same call
     // with WSAEINVAL (all descriptor sets empty), so sleep directly instead.
 #ifdef _WIN32
-    DWORD sleep_ms = (DWORD) (wait_time * 1000.0);
-    if (sleep_ms == 0 && wait_time > 0)
+    DWORD sleep_ms = (DWORD) (wait_time * 1000.0 + 0.999);
+    if (sleep_ms == 0)
       sleep_ms = 1;
     Sleep(sleep_ms);
+
+    // Sleep is quantized and can return slightly before the timer deadline.
+    // Continue sleeping for the remaining deadline time so run_once reliably
+    // observes timers without requiring a second call.
+    if (next_deadline >= 0) {
+      for (;;) {
+        double remaining = next_deadline - asyncNow();
+        if (remaining <= 0)
+          break;
+        DWORD remaining_ms = (DWORD) (remaining * 1000.0 + 0.999);
+        if (remaining_ms == 0)
+          remaining_ms = 1;
+        Sleep(remaining_ms);
+      }
+    }
     result = 0;
 #else
     result = select(0, NULL, NULL, NULL, &tv);
