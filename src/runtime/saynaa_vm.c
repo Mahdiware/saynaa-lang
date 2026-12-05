@@ -1814,7 +1814,7 @@ L_vm_main_loop:
     if (name == NULL) {
       FATAL_ERROR(stringFormat(vm, "Invalid global name in module data."));
     }
-    moduleSetGlobal(vm, module, name->data, name->length, PEEK(-1));
+    moduleSetGlobalByName(vm, module, name, PEEK(-1));
     DISPATCH();
   }
 
@@ -2411,8 +2411,29 @@ L_vm_main_loop:
     DISPATCH(); \
   } while (false)
 
-    bool cont = varIterate(vm, seq, iterator, value);
-    CHECK_ERROR();
+    bool cont;
+    if (IS_OBJ_TYPE(seq, OBJ_RANGE)) {
+      Range* range = AS_RANGE(seq);
+      double iter = IS_NULL(*iterator) ? 0 : AS_NUM(*iterator);
+      double from = range->from;
+      double to = range->to;
+      if (from == to) {
+        cont = false;
+      } else {
+        double current = (from <= to) ? from + iter : from - iter;
+        if (current == to) {
+          cont = false;
+        } else {
+          *value = VAR_NUM(current);
+          *iterator = VAR_NUM(iter + 1);
+          cont = true;
+        }
+      }
+    } else {
+      cont = varIterate(vm, seq, iterator, value);
+      CHECK_ERROR();
+    }
+
     if (!cont)
       JUMP_ITER_EXIT();
     DISPATCH();

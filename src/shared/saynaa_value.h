@@ -988,6 +988,10 @@ String* moduleGetStringAt(Module* module, int index);
 // [name] already exists it'll update otherwise one will be created.
 uint32_t moduleSetGlobal(VM* vm, Module* module, const char* name, uint32_t length, Var value);
 
+// Set a global using an existing name string, resolving through the module's
+// cached global-name index.
+uint32_t moduleSetGlobalByName(VM* vm, Module* module, String* name, Var value);
+
 // Search for the [name] in the module's globals and return it's index.
 // If not found it'll return -1.
 int moduleGetGlobalIndex(Module* module, const char* name, uint32_t length);

@@ -1,0 +1,27 @@
+# expect: VM range fast path tests passed
+
+ascending = 0
+for i in 1..5
+  ascending += i
+end
+assert(ascending == 10)
+
+descending = 0
+for i in 5..1
+  descending += i
+end
+assert(descending == 14)
+
+fractional = 0
+for i in 0.5..3.5
+  fractional += i
+end
+assert(fractional == 4.5)
+
+empty = 0
+for i in 2..2
+  empty += i
+end
+assert(empty == 0)
+
+print("VM range fast path tests passed")

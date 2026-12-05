@@ -675,7 +675,7 @@ saynaa_function(coreDefine, "define(variable:String, value:Var) -> Null",
   CallFrame* frame = &vm->fiber->frames[vm->fiber->frame_count - 1];
   Module* current_module = frame->closure->fn->owner;
 
-  moduleSetGlobal(vm, current_module, variable->data, variable->length, valua);
+  moduleSetGlobalByName(vm, current_module, variable, valua);
 
   RET(VAR_NULL);
 }

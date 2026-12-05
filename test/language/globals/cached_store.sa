@@ -1,0 +1,35 @@
+# expect: Global store cache tests passed
+
+first = 1
+second = 2
+
+function update_globals()
+  first += 1
+  second += 1
+end
+
+update_globals()
+assert(first == 2)
+assert(second == 3)
+
+function shadow(first)
+  first += 1
+  return first
+end
+
+assert(shadow(20) == 21)
+assert(first == 2)
+
+define("late_global", 40)
+function read_late_global()
+  return late_global
+end
+assert(read_late_global() == 40)
+
+delete("first")
+first = 10
+update_globals()
+assert(first == 11)
+assert(second == 4)
+
+print("Global store cache tests passed")
