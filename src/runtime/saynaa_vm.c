@@ -5,6 +5,7 @@
 
 #include "saynaa_vm.h"
 
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_import.h"
 #include "../shared/saynaa_bytecode.h"
 #include "../utils/saynaa_debug.h"
@@ -403,6 +404,19 @@ void vmCollectGarbage(VM* vm) {
     }
   }
 
+  // Mark the built in exception classes.
+  for (int i = 0; i < vBUILTIN_EXCEPTION_COUNT; i++) {
+    Class* cls = vm->builtin_exceptions[i];
+    if (cls == NULL)
+      continue;
+    markObject(vm, &cls->_super);
+    for (int j = 0; j < MAX_MAGIC_METHODS; j++) {
+      if (cls->magic_methods[j] != (Closure*) -1) {
+        markObject(vm, &cls->magic_methods[j]->_super);
+      }
+    }
+  }
+
   // Mark the modules and search path.
   markObject(vm, &vm->modules->_super);
   markObject(vm, &vm->search_paths->_super);
@@ -524,6 +538,10 @@ bool vmPrepareFiber(VM* vm, Fiber* fiber, int argc, Var* argv) {
   ASSERT(fiber->ret == fiber->stack, OOPS);
 
   vmEnsureStackSize(vm, fiber, (int) (fiber->sp - fiber->stack) + argc + nulls);
+  // Stack growth can fail with a RecursionError. Report it through the caller
+  // instead of asserting on a stack that was never grown.
+  if (vm->fiber != NULL && VM_HAS_ERROR(vm))
+    return false;
   ASSERT((fiber->stack + fiber->stack_size) - fiber->sp >= argc + nulls, OOPS);
 
   // Pass the function arguments.
@@ -616,6 +634,13 @@ Result vmCallMethod(VM* vm, Var thiz, Closure* fn, int argc, Var* argv, Var* ret
   ASSERT(argc >= 0, "argc cannot be negative.");
   ASSERT(argc == 0 || argv != NULL, "argv was NULL when argc > 0.");
 
+  // A fatal failure is a one-way trip for the current execution. Native code
+  // must not start further nested VM operations after one: doing so could
+  // overwrite the fatal state or keep a script loop running after the VM is
+  // no longer in a valid state.
+  if (vm->fiber != NULL && vm->fiber->fatal_error)
+    return RESULT_RUNTIME_ERROR;
+
   Fiber* fiber = newFiber(vm, fn);
   fiber->thiz = thiz;
   fiber->native = vm->fiber;
@@ -637,16 +662,21 @@ Result vmCallMethod(VM* vm, Var thiz, Closure* fn, int argc, Var* argv, Var* ret
       ASSERT(fiber->closure->fn->native != NULL, "Native function was NULL");
       vm->fiber = fiber;
       fiber->closure->fn->native(vm);
-      if (VM_HAS_ERROR(vm)) {
-        if (last != NULL)
-          last->error = vm->fiber->error;
-        result = RESULT_RUNTIME_ERROR;
-      } else {
-        result = RESULT_SUCCESS;
-      }
+      result = VM_HAS_ERROR(vm) ? RESULT_RUNTIME_ERROR : RESULT_SUCCESS;
 
     } else {
       result = vmRunFiber(vm, fiber);
+    }
+
+    // Native/script boundaries must not become exception propagation barriers.
+    // A failure in the callee (whether it is a native function or a script
+    // callback invoked from one) is published on the caller fiber so the
+    // enclosing script's try/catch/finally machinery sees the very same
+    // exception instance.
+    if (result != RESULT_SUCCESS && last != NULL) {
+      last->error = fiber->error;
+      last->exception = fiber->exception;
+      last->fatal_error = fiber->fatal_error;
     }
   }
 
@@ -690,9 +720,9 @@ static Module* _importResolved(VM* vm, String* resolved, String* name) {
   if (vm->config.load_script_fn == NULL) {
 #endif
 
-    VM_SET_ERROR(vm,
-                 newString(vm, "Cannot import. The hosting application "
-                               "haven't registered the module loading API"));
+    vmRaiseImportError(
+        vm, "Cannot import. The hosting application "
+            "haven't registered the module loading API");
     return NULL;
   }
 
@@ -903,9 +933,9 @@ Var vmImportModule(VM* vm, String* from, String* path) {
 
   // Relative Import Logic
   if (vm->config.resolve_path_fn == NULL) {
-    VM_SET_ERROR(vm,
-                 newString(vm, "Cannot import. The hosting application "
-                               "haven't registered the module loading API"));
+    vmRaiseImportError(
+        vm, "Cannot import. The hosting application "
+            "haven't registered the module loading API");
     return VAR_NULL;
   }
 
@@ -963,14 +993,15 @@ Var vmImportModule(VM* vm, String* from, String* path) {
     }
   }
 
-  VM_SET_ERROR(vm, stringFormat(vm, "Cannot import module '@'", path));
+  vmRaiseBuiltinErrorString(vm, vModuleNotFoundError,
+                            stringFormat(vm, "Cannot import module '@'", path));
   return VAR_NULL;
 }
 
 void vmEnsureStackSize(VM* vm, Fiber* fiber, int size) {
   // Prevent the stack from growing beyond the VM's maximum allowed size.
   if (size >= (MAX_STACK_SIZE / sizeof(Var))) {
-    VM_SET_ERROR(vm, newString(vm, "Maximum stack limit reached."));
+    vmRaiseRecursionError(vm, "Maximum stack limit reached.");
     return;
   }
 
@@ -985,8 +1016,17 @@ void vmEnsureStackSize(VM* vm, Fiber* fiber, int size) {
   // allocation moves to a different memory location.
   Var* old_rbp = fiber->stack;
 
-  fiber->stack = (Var*) vmRealloc(vm, fiber->stack, sizeof(Var) * fiber->stack_size,
-                                  sizeof(Var) * new_size);
+  Var* new_stack = (Var*) vmRealloc(vm, fiber->stack, sizeof(Var) * fiber->stack_size,
+                                    sizeof(Var) * new_size);
+  if (new_stack == NULL) {
+    // realloc() failure leaves the old block intact. Never publish a NULL
+    // stack or a capacity we did not actually get: that would crash the VM
+    // instead of surfacing a catchable error.
+    vmRaiseRecursionError(vm, "Cannot grow the value stack.");
+    return;
+  }
+
+  fiber->stack = new_stack;
 
   fiber->stack_size = new_size;
 
@@ -1027,12 +1067,36 @@ void vmEnsureStackSize(VM* vm, Fiber* fiber, int size) {
   }
 
 #undef MAP_PTR
+
+  // Try frames also record stack pointers; they must follow the moved block
+  // or unwinding from a frame opened earlier would use freed stack slots.
+  vmRemapTryFrames(fiber, old_rbp);
 }
+// Count the frames of every fiber in the current native/script call chain.
+// Script recursion lives in one fiber; native callbacks create nested fibers.
+// Checking the whole chain keeps both forms of excessive recursion catchable.
+static inline bool vmCallDepthExceeded(VM* vm) {
+  int depth = 0;
+  for (Fiber* f = vm->fiber; f != NULL; f = f->native) {
+    depth += f->frame_count;
+    if (depth >= MAX_CALL_FRAMES || f == f->native)
+      return true;
+  }
+  return false;
+}
+
 // The return address for the next call frame (rbp) has to be set to the
 // fiber's ret (fiber->ret == next rbp).
 static inline void pushCallFrame(VM* vm, const Closure* closure) {
   ASSERT(!closure->fn->is_native, OOPS);
   ASSERT(vm->fiber->ret != NULL, OOPS);
+
+  // Refuse the call instead of exhausting memory. Callers check the pending
+  // error right after this function returns (LOAD_FRAME() + CHECK_ERROR()).
+  if (vmCallDepthExceeded(vm)) {
+    vmRaiseRecursionError(vm, "Maximum call depth reached.");
+    return;
+  }
 
   // Grow the stack frame if needed.
   if (vm->fiber->frame_count + 1 > vm->fiber->frame_capacity) {
@@ -1189,6 +1253,199 @@ static void vmReportError(VM* vm) {
   reportRuntimeError(vm, vm->fiber);
 }
 
+/*****************************************************************************/
+/* EXCEPTION UNWINDING                                                       */
+/*****************************************************************************/
+
+static void vmPopTryFrame(VM* vm, Fiber* fiber) {
+  TryFrame* tf = fiber->try_stack;
+  ASSERT(tf != NULL, OOPS);
+  fiber->try_stack = tf->outer;
+
+  if (tf->catch_classes != NULL) {
+    vmRealloc(vm, tf->catch_classes, (size_t) tf->catch_count * sizeof(Var), 0);
+  }
+  if (tf->handler_ips != NULL) {
+    vmRealloc(vm, tf->handler_ips, (size_t) tf->catch_count * sizeof(const uint8_t*), 0);
+  }
+  vmRealloc(vm, tf, sizeof(TryFrame), 0);
+}
+
+// True when a break/continue [target] is still inside the lexical extent of
+// this try construct. Both bounds matter: a continue at the top of a loop
+// wrapping a try jumps to an address *before* the try, which is outside it
+// even though it is below after_ip. Treating such a target as "inside" kept a
+// stale frame alive and made the next TRY_END pop it in the middle of a loop.
+static bool vmTryTargetInside(const TryFrame* tf, const uint8_t* target) {
+  return target != NULL && target >= tf->start_ip && target < tf->after_ip;
+}
+
+// Find the innermost active try frame in the current call frame and divert the
+// pending completion (return/break/continue) to its finally block. Returns
+// false when the completion should be performed by the caller.
+static bool vmInterceptControl(VM* vm, Fiber* fiber, PendingType type, Var value,
+                               const uint8_t* target, const uint8_t** ip_out) {
+  while (fiber->try_stack != NULL) {
+    TryFrame* tf = fiber->try_stack;
+
+    // Try frames belonging to an outer call frame must not intercept a return
+    // from the current function.
+    if (tf->frame_index != fiber->frame_count - 1)
+      return false;
+
+    // A try that is already running its finally must not re-run that same
+    // finally. Its pending completion is superseded by the new one, so drop
+    // the frame and let an enclosing try (if any) intercept instead.
+    if (tf->phase == TRY_PHASE_FINALLY) {
+      closeUpvalues(fiber, tf->sp);
+      vmPopTryFrame(vm, fiber);
+      continue;
+    }
+
+    // The finally block already completed (TRY_PHASE_DONE, or a catch handler
+    // reached after it). Never run it twice. A return, or a break/continue
+    // whose target leaves this construct, discards the frame so enclosing
+    // tries can still intercept. A break/continue that resumes inside the
+    // body keeps the frame alive for its TRY_END and needs no new finally.
+    if (tf->finally_ran) {
+      bool leaves = !vmTryTargetInside(tf, target);
+      if (leaves) {
+        closeUpvalues(fiber, tf->sp);
+        vmPopTryFrame(vm, fiber);
+        continue;
+      }
+      return false;
+    }
+
+    tf->pending = type;
+    tf->pending_value = value;
+    tf->pending_ip = target;
+    tf->pending_sp = fiber->sp;
+    tf->phase = TRY_PHASE_FINALLY;
+
+    if (tf->finally_ip != NULL) {
+      tf->finally_ran = true;
+      *ip_out = tf->finally_ip;
+      return true;
+    }
+
+    // No finally here: discard this frame and let an outer try see the pending
+    // completion as well.
+    vmPopTryFrame(vm, fiber);
+  }
+  return false;
+}
+
+// Attempt to handle the exception currently set on the fiber. On success the
+// execution state ([fiber], [frame], [ip]) is rewound to a catch handler or a
+// finally block and true is returned. On failure the error is left untouched so
+// the caller can report it and abort.
+static bool vmTryHandleError(VM* vm, Fiber** fiber_ptr, CallFrame** frame_ptr,
+                             const uint8_t** ip_ptr) {
+  Fiber* fiber = *fiber_ptr;
+  // Fatal interpreter failures are never routed through catch handlers. The
+  // explicit flag is authoritative; the null exception is kept as a redundant
+  // invariant so a corrupted error state cannot become catchable either.
+  if (fiber->fatal_error || IS_NULL(fiber->exception))
+    return false;
+
+  String* err = fiber->error;
+  Var exc = fiber->exception;
+  Class* exc_cls = IS_OBJ_TYPE(exc, OBJ_INST) ? ((Instance*) AS_OBJ(exc))->cls : NULL;
+
+  while (fiber->try_stack != NULL) {
+    TryFrame* tf = fiber->try_stack;
+
+    // An exception raised inside finally supersedes that try frame's pending
+    // completion; discard it and keep looking outwards.
+    if (tf->phase == TRY_PHASE_FINALLY) {
+      closeUpvalues(fiber, tf->sp);
+      vmPopTryFrame(vm, fiber);
+      continue;
+    }
+
+    // Discard frames whose owning call frame has already been popped.
+    if (tf->frame_index >= fiber->frame_count) {
+      vmPopTryFrame(vm, fiber);
+      continue;
+    }
+
+    // Unwind call frames below the one that opened the try. Close their
+    // upvalues first, like the normal RETURN path does, so no upvalue is left
+    // pointing into a stack slot that will be reused.
+    while (fiber->frame_count - 1 > tf->frame_index) {
+      CallFrame* dead = &fiber->frames[fiber->frame_count - 1];
+      closeUpvalues(fiber, dead->rbp + 1);
+      fiber->frame_count--;
+    }
+    closeUpvalues(fiber, tf->sp);
+    fiber->sp = tf->sp;
+
+    CallFrame* frame = &fiber->frames[tf->frame_index];
+    *frame_ptr = frame;
+    // Native functions read 'this' from the fiber, so it must follow the
+    // frame we are unwinding to (the callee's 'this' may still be there).
+    fiber->thiz = frame->thiz;
+    // The return slot still points into the deepest (now discarded) call.
+    // Restore it to the frame we resume so a later return writes to a live
+    // stack slot instead of tripping the corrupted-pointer guard.
+    fiber->ret = frame->rbp;
+
+    // Only handlers of a try that is still executing its protected body are
+    // eligible. An exception raised inside a catch handler must not be caught
+    // by a sibling handler of the same try (Python semantics); only that
+    // try's finally block still runs before the exception propagates.
+    bool match_allowed = (tf->phase == TRY_PHASE_BODY
+                          || tf->phase == TRY_PHASE_DONE);
+    bool matched = false;
+    if (match_allowed) {
+      for (int i = 0; i < tf->catch_count; i++) {
+        Var cls_var = tf->catch_classes[i];
+        if (!IS_OBJ_TYPE(cls_var, OBJ_CLASS) || exc_cls == NULL)
+          continue;
+        if (exceptionClassMatches(exc_cls, (Class*) AS_OBJ(cls_var))) {
+          fiber->error = NULL;
+          tf->phase = TRY_PHASE_HANDLER;
+          // Remember the exception that selected this handler so an exception
+          // raised while handling it gets the original as __context__.
+          tf->pending_value = exc;
+          tf->pending_error = err;
+          *ip_ptr = tf->handler_ips[i];
+          frame->ip = *ip_ptr;
+          matched = true;
+          break;
+        }
+      }
+    }
+    if (matched)
+      return true;
+
+    fiber->error = NULL;
+    if (tf->finally_ip != NULL && !tf->finally_ran) {
+      // Remember the exception so END_FINALLY can resume propagating it.
+      tf->phase = TRY_PHASE_FINALLY;
+      tf->finally_ran = true;
+      tf->pending = PENDING_EXCEPTION;
+      tf->pending_value = exc;
+      tf->pending_error = err;
+      *ip_ptr = tf->finally_ip;
+      frame->ip = *ip_ptr;
+      fiber->exception = VAR_NULL;
+      return true;
+    }
+    // The finally already ran (a break/continue resumed a target inside the
+    // body). Propagate outwards without re-entering it. If a handler above
+    // matched, TRY_END sees finally_ran and skips the finally as well.
+
+    // No matching handler and no finally: keep the error for an outer try or
+    // for the final abort, then continue searching outwards.
+    fiber->error = err;
+    vmPopTryFrame(vm, fiber);
+  }
+
+  return false;
+}
+
 // Fast numeric check for VM hot paths.
 static inline bool vmIsNumeric(Var v, double* out) {
   if (IS_NUM(v)) {
@@ -1217,13 +1474,15 @@ Result vmRunFiber(VM* vm, Fiber* fiber_) {
   fiber_->state = FIBER_RUNNING;
 
   // The instruction pointer.
-  register const uint8_t* ip;
+  // These used to be declared `register`, but exception unwinding needs to
+  // update the execution state through pointers.
+  const uint8_t* ip;
 
-  register Var* rbp;         //< Stack base pointer register.
-  register Var* thiz;        //< Points to the this in the current call frame.
-  register CallFrame* frame; //< Current call frame.
-  register Module* module;   //< Currently executing module.
-  register Fiber* fiber = fiber_;
+  Var* rbp;         //< Stack base pointer register.
+  Var* thiz;        //< Points to the this in the current call frame.
+  CallFrame* frame; //< Current call frame.
+  Module* module;   //< Currently executing module.
+  Fiber* fiber = fiber_;
 
 #if DEBUG
 #define PUSH(value) \
@@ -1253,14 +1512,30 @@ Result vmRunFiber(VM* vm, Fiber* fiber_) {
     vm->fiber = fiber; \
   } while (false)
 
-// Check if any runtime error exists and if so returns RESULT_RUNTIME_ERROR.
+// If a catchable exception is pending, hand it to the innermost try frame and
+// resume execution there. Otherwise report the error and abort as before.
+#define HANDLE_OR_ABORT_ERROR() \
+  do { \
+    if (vmTryHandleError(vm, &fiber, &frame, &ip)) { \
+      UPDATE_FRAME(); \
+      LOAD_FRAME(); \
+      DISPATCH(); \
+    } \
+    UPDATE_FRAME(); \
+    /* Nested fibers hand their error to vmCallMethod(), which republishes it \
+       on the caller fiber. Reporting here would duplicate the diagnostic. */ \
+    if (fiber->native == NULL) \
+      vmReportError(vm); \
+    FIBER_SWITCH_BACK(); \
+    return RESULT_RUNTIME_ERROR; \
+  } while (false)
+
+// Check if any runtime error exists and if so tries to unwind to a handler or
+// returns RESULT_RUNTIME_ERROR.
 #define CHECK_ERROR() \
   do { \
     if (VM_HAS_ERROR(vm)) { \
-      UPDATE_FRAME(); \
-      vmReportError(vm); \
-      FIBER_SWITCH_BACK(); \
-      return RESULT_RUNTIME_ERROR; \
+      HANDLE_OR_ABORT_ERROR(); \
     } \
   } while (false)
 
@@ -1268,8 +1543,18 @@ Result vmRunFiber(VM* vm, Fiber* fiber_) {
 #define RUNTIME_ERROR(err_msg) \
   do { \
     VM_SET_ERROR(vm, err_msg); \
+    HANDLE_OR_ABORT_ERROR(); \
+  } while (false)
+
+// For corrupted VM state / impossible bytecode invariants. These are reported
+// as fatal interpreter failures and are deliberately never catchable by script
+// code, so a broken VM cannot be disguised as an ordinary RuntimeError.
+#define FATAL_ERROR(err_msg) \
+  do { \
+    VM_SET_FATAL_ERROR(vm, err_msg); \
     UPDATE_FRAME(); \
-    vmReportError(vm); \
+    if (fiber->native == NULL) \
+      vmReportError(vm); \
     FIBER_SWITCH_BACK(); \
     return RESULT_RUNTIME_ERROR; \
   } while (false)
@@ -1411,7 +1696,9 @@ L_vm_main_loop:
     ASSERT(IS_OBJ_TYPE(on, OBJ_MAP), OOPS);
 
     if (IS_OBJ(key) && !isObjectHashable(AS_OBJ(key)->type)) {
-      RUNTIME_ERROR(stringFormat(vm, "$ type is not hashable.", varTypeName(key)));
+      vmRaiseTypeErrorString(
+          vm, stringFormat(vm, "$ type is not hashable.", varTypeName(key)));
+      CHECK_ERROR();
     }
     mapSet(vm, (Map*) AS_OBJ(on), key, value);
 
@@ -1481,7 +1768,7 @@ L_vm_main_loop:
     uint16_t name_index = READ_SHORT();
     String* name = moduleGetStringAt(module, (int) name_index);
     if (name == NULL) {
-      RUNTIME_ERROR(stringFormat(vm, "Invalid global name in module data."));
+      FATAL_ERROR(stringFormat(vm, "Invalid global name in module data."));
     }
 
     int g_index = moduleGetGlobalIndexByName(vm, module, name);
@@ -1505,7 +1792,9 @@ L_vm_main_loop:
         }
       }
 
-      RUNTIME_ERROR(stringFormat(vm, "Name '@' is not defined.", name));
+      vmRaiseBuiltinErrorString(vm, vNameError,
+                                stringFormat(vm, "Name '@' is not defined.", name));
+      HANDLE_OR_ABORT_ERROR();
     }
 
     PUSH(module->context->globals.data[g_index]);
@@ -1523,7 +1812,7 @@ L_vm_main_loop:
     uint16_t name_index = READ_SHORT();
     String* name = moduleGetStringAt(module, (int) name_index);
     if (name == NULL) {
-      RUNTIME_ERROR(stringFormat(vm, "Invalid global name in module data."));
+      FATAL_ERROR(stringFormat(vm, "Invalid global name in module data."));
     }
     moduleSetGlobal(vm, module, name->data, name->length, PEEK(-1));
     DISPATCH();
@@ -1541,6 +1830,14 @@ L_vm_main_loop:
     uint8_t index = READ_BYTE();
     ASSERT_INDEX(index, vINSTANCE);
     Class* cls = vm->builtin_classes[index];
+    PUSH(VAR_OBJ(cls));
+    DISPATCH();
+  }
+
+  OPCODE(PUSH_BUILTIN_EXC) : {
+    uint8_t index = READ_BYTE();
+    ASSERT_INDEX(index, vBUILTIN_EXCEPTION_COUNT);
+    Class* cls = vm->builtin_exceptions[index];
     PUSH(VAR_OBJ(cls));
     DISPATCH();
   }
@@ -1589,7 +1886,8 @@ L_vm_main_loop:
   OPCODE(CREATE_CLASS) : {
     Var cls = POP();
     if (!IS_OBJ_TYPE(cls, OBJ_CLASS)) {
-      RUNTIME_ERROR(newString(vm, "Cannot inherit a non class object."));
+      vmRaiseTypeError(vm, "Cannot inherit a non class object.");
+      CHECK_ERROR();
     }
 
     Class* base = (Class*) AS_OBJ(cls);
@@ -1597,8 +1895,9 @@ L_vm_main_loop:
     // All Builtin type class except for Object are "final" ie. cannot
     // be inherited from.
     if (base->class_of != vINSTANCE && base->class_of != vOBJECT) {
-      RUNTIME_ERROR(stringFormat(vm, "$ type cannot be inherited.",
-                                 getVarTypeName(base->class_of)));
+      vmRaiseTypeErrorString(vm, stringFormat(vm, "$ type cannot be inherited.",
+                                              getVarTypeName(base->class_of)));
+      CHECK_ERROR();
     }
 
     uint16_t index = READ_SHORT();
@@ -1607,6 +1906,11 @@ L_vm_main_loop:
 
     Class* drived = (Class*) AS_OBJ(module->context->constants.data[index]);
     drived->super_class = base;
+
+    // Exception status is class metadata inherited through the real class
+    // hierarchy. A class name never grants exception semantics: a user defined
+    // root must inherit the registered BaseException class explicitly.
+    drived->is_exception = base != NULL && base->is_exception;
 
     PUSH(VAR_OBJ(drived));
     DISPATCH();
@@ -1749,7 +2053,7 @@ L_vm_main_loop:
     uint16_t index = READ_SHORT();
     String* name = moduleGetStringAt(module, (int) index);
     if (name == NULL) {
-      RUNTIME_ERROR(stringFormat(vm, "Invalid import name in module data."));
+      FATAL_ERROR(stringFormat(vm, "Invalid import name in module data."));
     }
 
     // Regular import bytecode is followed by STORE_GLOBAL for the imported
@@ -1770,10 +2074,10 @@ L_vm_main_loop:
     // the target global slot (supports null values set by define()).
     if (IS_BOOL(_imported) && AS_BOOL(_imported) == true) {
       if (!has_target_global && (Opcode) (*ip) != OP_STORE_GLOBAL_NAME) {
-        RUNTIME_ERROR(stringFormat(vm,
-                                   "Invalid import instruction state for '@': "
-                                   "missing STORE_GLOBAL target.",
-                                   name));
+        FATAL_ERROR(stringFormat(vm,
+                                  "Invalid import instruction state for '@': "
+                                  "missing STORE_GLOBAL target.",
+                                  name));
       }
 
       if ((Opcode) (*ip) == OP_STORE_GLOBAL) {
@@ -1784,7 +2088,7 @@ L_vm_main_loop:
         String* gname = moduleGetStringAt(module, (int) name_index);
 
         if (gname == NULL) {
-          RUNTIME_ERROR(
+          FATAL_ERROR(
               stringFormat(vm, "Invalid import target name in module data."));
         }
 
@@ -1930,7 +2234,8 @@ L_vm_main_loop:
                                          "Expected exactly 0 argument(s) "
                                          "for constructor $.",
                                          cls->name->data);
-              RUNTIME_ERROR(msg);
+              vmRaiseTypeErrorString(vm, msg);
+              CHECK_ERROR();
             }
             fiber->thiz = VAR_UNDEFINED;
             DISPATCH();
@@ -1968,7 +2273,8 @@ L_vm_main_loop:
                                        "Expected exactly 0 argument(s) "
                                        "for constructor $.",
                                        cls->name->data);
-            RUNTIME_ERROR(msg);
+            vmRaiseTypeErrorString(vm, msg);
+              CHECK_ERROR();
           }
 
           fiber->thiz = VAR_UNDEFINED;
@@ -1986,10 +2292,11 @@ L_vm_main_loop:
       }
 
       if (closure == NULL) {
-        RUNTIME_ERROR(stringFormat(vm, "$ '$'.",
-                                   "Expected a callable to "
-                                   "call, instead got",
-                                   varTypeName(callable)));
+        vmRaiseTypeErrorString(vm, stringFormat(vm, "$ '$'.",
+                                              "Expected a callable to "
+                                              "call, instead got",
+                                              varTypeName(callable)));
+        CHECK_ERROR();
 
       } else {
         fiber->thiz = callable;
@@ -2013,8 +2320,8 @@ L_vm_main_loop:
 
     if (closure->fn->is_native) {
       if (closure->fn->native == NULL) {
-        RUNTIME_ERROR(stringFormat(vm, "Native function pointer of $ was NULL.",
-                                   closure->fn->name));
+        FATAL_ERROR(stringFormat(vm, "Native function pointer of $ was NULL.",
+                                  closure->fn->name));
       }
 
       // Update the current frame's ip.
@@ -2076,11 +2383,14 @@ L_vm_main_loop:
     // Primitive types are not iterable.
     if (!IS_OBJ(seq)) {
       if (IS_NULL(seq)) {
-        RUNTIME_ERROR(newString(vm, "Null is not iterable."));
+        vmRaiseBuiltinError(vm, vTypeError, "Null is not iterable.");
+        HANDLE_OR_ABORT_ERROR();
       } else if (IS_BOOL(seq)) {
-        RUNTIME_ERROR(newString(vm, "Boolenan is not iterable."));
+        vmRaiseBuiltinError(vm, vTypeError, "Boolenan is not iterable.");
+        HANDLE_OR_ABORT_ERROR();
       } else if (IS_NUM(seq)) {
-        RUNTIME_ERROR(newString(vm, "Number is not iterable."));
+        vmRaiseBuiltinError(vm, vTypeError, "Number is not iterable.");
+        HANDLE_OR_ABORT_ERROR();
       } else {
         UNREACHABLE();
       }
@@ -2117,6 +2427,32 @@ L_vm_main_loop:
   OPCODE(LOOP) : {
     uint16_t offset = READ_SHORT();
     ip -= offset;
+    DISPATCH();
+  }
+
+  OPCODE(BREAK) : {
+    uint16_t offset = READ_SHORT();
+    const uint8_t* target = ip + offset;
+    const uint8_t* resume_ip = NULL;
+    if (vmInterceptControl(vm, fiber, PENDING_BREAK, VAR_NULL, target, &resume_ip)) {
+      ip = resume_ip;
+      frame->ip = ip;
+      DISPATCH();
+    }
+    ip = target;
+    DISPATCH();
+  }
+
+  OPCODE(CONTINUE) : {
+    uint16_t offset = READ_SHORT();
+    const uint8_t* target = ip - offset;
+    const uint8_t* resume_ip = NULL;
+    if (vmInterceptControl(vm, fiber, PENDING_CONTINUE, VAR_NULL, target, &resume_ip)) {
+      ip = resume_ip;
+      frame->ip = ip;
+      DISPATCH();
+    }
+    ip = target;
     DISPATCH();
   }
 
@@ -2161,6 +2497,17 @@ L_vm_main_loop:
   }
 
   OPCODE(RETURN) : {
+    // A return inside a try body (or catch handler) must run its finally first.
+    {
+      const uint8_t* resume_ip = NULL;
+      if (vmInterceptControl(vm, fiber, PENDING_RETURN, PEEK(-1), NULL, &resume_ip)) {
+        ip = resume_ip;
+        frame->ip = ip;
+        DISPATCH();
+      }
+    }
+
+  L_do_return:
     // Close all the locals of the current frame.
     closeUpvalues(fiber, rbp + 1);
 
@@ -2170,7 +2517,7 @@ L_vm_main_loop:
     // Guard against corrupted return/base pointers to avoid native crashes.
     if (fiber->ret == NULL || fiber->stack == NULL || fiber->ret < fiber->stack
         || fiber->ret >= (fiber->stack + fiber->stack_size)) {
-      RUNTIME_ERROR(newString(vm, "Invalid fiber return pointer state."));
+      FATAL_ERROR(newString(vm, "Invalid fiber return pointer state."));
     }
 
     // Pop the last frame, and if no more call frames, we're done with
@@ -2199,7 +2546,7 @@ L_vm_main_loop:
 
       if (return_slot == NULL || return_slot < fiber->stack
           || return_slot >= (fiber->stack + fiber->stack_size)) {
-        RUNTIME_ERROR(newString(vm, "Invalid frame base pointer state."));
+        FATAL_ERROR(newString(vm, "Invalid frame base pointer state."));
       }
 
       *return_slot = ret_value;
@@ -2210,6 +2557,221 @@ L_vm_main_loop:
 
     LOAD_FRAME();
     DISPATCH();
+  }
+
+  OPCODE(PUSH_TRY) : {
+    uint8_t catch_count = READ_BYTE();
+
+    // Unlike fixed width opcodes, PUSH_TRY carries a variable length table:
+    // 1 catch count + 2 bytes per handler + finally + after offsets. Externally
+    // supplied bytecode is untrusted, so validate the table against the
+    // function's opcode bounds before reading it (ASSERT_INDEX is compiled out
+    // in release builds and must not be the only guard).
+    {
+      const uint8_t* code = frame->closure->fn->fn->opcodes.data;
+      uint32_t code_count = frame->closure->fn->fn->opcodes.count;
+      uint32_t needed = 2u * (uint32_t) catch_count + 4u;
+      if (code == NULL || ip < code || (uint32_t) (ip - code) > code_count
+          || needed > code_count - (uint32_t) (ip - code)) {
+        FATAL_ERROR(newString(vm, "Truncated PUSH_TRY operand table."));
+      }
+    }
+
+    TryFrame* tf = (TryFrame*) vmRealloc(vm, NULL, 0, sizeof(TryFrame));
+    memset(tf, 0, sizeof(TryFrame));
+    tf->outer = fiber->try_stack;
+    tf->frame_index = fiber->frame_count - 1;
+    tf->sp = NULL; //< Set after the catch class values are popped.
+    tf->rbp = rbp;
+    tf->catch_count = catch_count;
+    tf->phase = TRY_PHASE_BODY;
+    tf->finally_ran = false;
+    tf->pending = PENDING_NONE;
+    tf->pending_value = VAR_NULL;
+
+    if (catch_count > 0) {
+      tf->catch_classes = (Var*) vmRealloc(vm, NULL, 0, (size_t) catch_count * sizeof(Var));
+      tf->handler_ips = (const uint8_t**) vmRealloc(
+          vm, NULL, 0, (size_t) catch_count * sizeof(const uint8_t*));
+      memset(tf->catch_classes, 0, (size_t) catch_count * sizeof(Var));
+    }
+
+    // Make the frame reachable before reading the handler table (allocation
+    // inside the table parsing would otherwise leave the classes unrooted).
+    fiber->try_stack = tf;
+
+    for (int i = 0; i < catch_count; i++) {
+      uint16_t offset = READ_SHORT();
+      const uint8_t* operand = ip - 2;
+      tf->handler_ips[i] = operand + 2 + offset;
+    }
+
+    uint16_t finally_offset = READ_SHORT();
+    const uint8_t* finally_operand = ip - 2;
+    tf->finally_ip = (finally_offset == 0xffff)
+                         ? NULL
+                         : finally_operand + 2 + finally_offset;
+
+    uint16_t after_offset = READ_SHORT();
+    const uint8_t* after_operand = ip - 2;
+    tf->after_ip = after_operand + 2 + after_offset;
+    tf->start_ip = ip; //< First byte of the protected body.
+
+    // The class expressions were evaluated before this opcode; pop them into
+    // the frame in declaration order.
+    for (int i = catch_count - 1; i >= 0; i--) {
+      Var cls_var = POP();
+      tf->catch_classes[i] = cls_var;
+      if (!IS_OBJ_TYPE(cls_var, OBJ_CLASS)
+          || !((Class*) AS_OBJ(cls_var))->is_exception) {
+        // Invalid handler class: fail before the try is entered. Outer try
+        // frames (if any) may still catch this as a TypeError.
+        vmPopTryFrame(vm, fiber);
+        vmRaiseBuiltinError(vm, vTypeError,
+                            "catch expects a class deriving from BaseException.");
+        CHECK_ERROR();
+        DISPATCH();
+      }
+    }
+
+    // Only now the stack is back at the level the compiler expects for the
+    // try body and its handler locals.
+    tf->sp = fiber->sp;
+
+    DISPATCH();
+  }
+
+  OPCODE(PUSH_EXCEPTION) : {
+    PUSH(fiber->exception);
+    fiber->exception = VAR_NULL;
+    DISPATCH();
+  }
+
+  OPCODE(TRY_END) : {
+    uint16_t offset = READ_SHORT();
+    const uint8_t* after = ip + offset;
+
+    TryFrame* tf = fiber->try_stack;
+    ASSERT(tf != NULL && tf->phase != TRY_PHASE_FINALLY, OOPS);
+    ASSERT(tf->frame_index == fiber->frame_count - 1, OOPS);
+
+    // A break/continue resumed a target inside the try body after its finally
+    // already ran, or a catch handler was selected after that resume. Keep the
+    // frame alive only long enough for TRY_END to skip the finished finally.
+    if (tf->finally_ran) {
+      const uint8_t* done_after = tf->after_ip;
+      vmPopTryFrame(vm, fiber);
+      ip = done_after;
+      frame->ip = ip;
+      DISPATCH();
+    }
+
+    if (tf->finally_ip != NULL) {
+      tf->phase = TRY_PHASE_FINALLY;
+      tf->finally_ran = true;
+      tf->pending = PENDING_NONE;
+      tf->pending_value = VAR_NULL;
+      tf->pending_error = NULL;
+      ip = tf->finally_ip;
+      frame->ip = ip;
+    } else {
+      vmPopTryFrame(vm, fiber);
+      ip = after;
+    }
+    DISPATCH();
+  }
+
+  OPCODE(END_FINALLY) : {
+    TryFrame* tf = fiber->try_stack;
+    ASSERT(tf != NULL && tf->phase == TRY_PHASE_FINALLY, OOPS);
+    ASSERT(tf->frame_index == fiber->frame_count - 1, OOPS);
+
+    PendingType type = tf->pending;
+    Var value = tf->pending_value;
+    String* pending_error = tf->pending_error;
+    const uint8_t* target = tf->pending_ip;
+    Var* pending_sp = tf->pending_sp;
+    const uint8_t* after = tf->after_ip;
+
+    // Break/continue targets can land back inside the try body. In that case
+    // keep the frame in DONE phase so its TRY_END skips the finally we just
+    // ran. When the target is past this try, the construct is fully exited and
+    // the frame must be popped so enclosing tries can intercept.
+    bool leaving_try = !vmTryTargetInside(tf, target);
+    if ((type == PENDING_BREAK || type == PENDING_CONTINUE) && !leaving_try) {
+      tf->phase = TRY_PHASE_DONE;
+    } else {
+      vmPopTryFrame(vm, fiber);
+    }
+
+    switch (type) {
+      case PENDING_NONE:
+        ip = after;
+        frame->ip = ip;
+        DISPATCH();
+
+      case PENDING_EXCEPTION:
+        fiber->exception = value;
+        fiber->error = pending_error;
+        HANDLE_OR_ABORT_ERROR();
+
+      case PENDING_RETURN:
+        fiber->sp = pending_sp;
+        PUSH(value);
+        {
+          const uint8_t* resume_ip = NULL;
+          if (vmInterceptControl(vm, fiber, PENDING_RETURN, value, NULL, &resume_ip)) {
+            ip = resume_ip;
+            frame->ip = ip;
+            DISPATCH();
+          }
+        }
+        goto L_do_return;
+
+      case PENDING_BREAK:
+      case PENDING_CONTINUE:
+        fiber->sp = pending_sp;
+        {
+          // When the target is still inside the try body, this construct is
+          // not fully exited, so an enclosing try's finally must not run yet.
+          // Otherwise the frame was popped above and enclosing tries get a
+          // chance to divert the completion to their own finally blocks.
+          if (!leaving_try) {
+            frame->ip = target;
+            ip = target;
+            DISPATCH();
+          }
+          const uint8_t* resume_ip = NULL;
+          if (vmInterceptControl(vm, fiber, type, value, target, &resume_ip)) {
+            ip = resume_ip;
+            frame->ip = ip;
+            DISPATCH();
+          }
+        }
+        ip = target;
+        frame->ip = ip;
+        DISPATCH();
+    }
+    UNREACHABLE();
+  }
+
+  OPCODE(RAISE) : {
+    Var exc = POP();
+    if (!IS_OBJ_TYPE(exc, OBJ_INST)
+        || !((Instance*) AS_OBJ(exc))->cls->is_exception) {
+      vmRaiseBuiltinError(
+          vm, vTypeError,
+          "raise expects an instance of a class deriving from BaseException.");
+      CHECK_ERROR();
+      DISPATCH();
+    }
+
+    // Go through the common API so identity, implicit context, traceback and
+    // GC rooting are handled in exactly one place.
+    vmPushTempRef(vm, &((Instance*) AS_OBJ(exc))->_super); // exc.
+    vmRaiseException(vm, exc);
+    vmPopTempRef(vm); // exc.
+    HANDLE_OR_ABORT_ERROR();
   }
 
   OPCODE(GET_ATTRIB) : {
@@ -2553,7 +3115,7 @@ L_vm_main_loop:
     double n1, n2;
     if (vmIsNumeric(l, &n1) && vmIsNumeric(r, &n2)) {
       if (n2 == 0) {
-        VM_SET_ERROR(vm, newString(vm, "Division by zero."));
+        vmRaiseBuiltinError(vm, vZeroDivisionError, "Division by zero.");
         CHECK_ERROR();
       }
       Var result = VAR_NUM(n1 / n2);
@@ -2601,7 +3163,7 @@ L_vm_main_loop:
     double n1, n2;
     if (vmIsNumeric(l, &n1) && vmIsNumeric(r, &n2)) {
       if (n2 == 0) {
-        VM_SET_ERROR(vm, newString(vm, "Division by zero."));
+        vmRaiseBuiltinError(vm, vZeroDivisionError, "Division by zero.");
         CHECK_ERROR();
       }
       Var result = VAR_NUM(fmod(n1, n2));

@@ -1,0 +1,42 @@
+# expect: cleanup break
+# expect: loop break done
+# expect: cleanup continue
+# expect: loop continue done
+# expect: cleanup nested break
+# expect: nested break done
+# expect: finally ok
+
+# A loop nested inside a try body. The break resumes inside the try body, so
+# the try's finally must run exactly once and its TRY_END must not re-enter it.
+try
+  for i in 1..3
+    break
+  end
+finally
+  print("cleanup break")
+end
+print("loop break done")
+
+try
+  for i in 1..3
+    continue
+  end
+finally
+  print("cleanup continue")
+end
+print("loop continue done")
+
+try
+  for i in 1..3
+    if i == 2
+      break
+    end
+  end
+catch RuntimeError as err
+  print("unexpected")
+finally
+  print("cleanup nested break")
+end
+print("nested break done")
+
+print("finally ok")

@@ -17,6 +17,16 @@ assert("hello".rfind("z") == -1)
 assert("hello".replace("l", "L") == "heLLo")
 assert("hello".replace("l", "L", 1) == "heLlo")
 
+# Empty-string / length-changing replacements: these used to pass a short
+# literal to newStringLength() with a much larger computed length, which read
+# past the end of the literal under ASAN.
+assert("abc".replace("x", "much longer") == "abc")
+assert("aXbXc".replace("X", "") == "abc")
+assert("aaa".replace("a", "") == "")
+assert("a" * 0 == "")
+assert("" * 100 == "")
+assert("ab" * 3 == "ababab")
+
 # split()
 assert("a,b,c".split(",").join("|") == "a|b|c")
 assert("abc".split().join("") == "abc")

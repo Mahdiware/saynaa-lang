@@ -41,6 +41,55 @@ if _name == "@main"
 end
 ```
 
+## Exception handling
+
+Saynaa exceptions are ordinary class instances. `catch` matches by class
+identity and real inheritance, so a handler for a parent class also catches
+all of its subclasses:
+
+```ruby
+class DatabaseError(Exception)
+end
+
+class ConnectionError(DatabaseError)
+end
+
+try
+  raise ConnectionError("Connection failed")
+catch DatabaseError as err
+  print("Database error: ${err}")
+finally
+  print("Cleanup complete")
+end
+```
+
+Both multiline and single-line forms are supported, and `finally` runs on
+normal completion, caught exceptions, uncaught exceptions, returns, breaks and
+continues.
+
+## Embedding: execution status
+
+Hosts using the C API can distinguish a successful run from a recoverable
+language exception and from a fatal internal failure without touching private
+`Fiber` state:
+
+```c
+Result result = RunString(vm, source);
+switch (GetExecutionStatus(vm)) {
+  case EXECUTION_OK:        /* success */ break;
+  case EXECUTION_EXCEPTION: /* catchable at the language level */ break;
+  case EXECUTION_FATAL:     /* abort: never route to a language catch */ break;
+  case EXECUTION_NONE:      /* no VM / no recorded execution */ break;
+}
+const char* message = GetErrorMessage(vm); /* may be NULL */
+```
+
+`HasPendingException()`, `HasFatalError()` and `GetErrorMessage()` are
+convenience wrappers over the same status. Native callbacks must not continue
+normal execution after a nested call reports `EXECUTION_FATAL`; fatal failures
+are terminal for that execution and cannot be intercepted by `catch` or
+`pcall()`.
+
 ## Features of Saynaa
 - Simple Syntax
 - No setup. Single binary and you're good to go.
@@ -50,6 +99,7 @@ end
 - Concurrency
 - Garbage collection
 - Operator overloading
+- Native exceptions with class-based `try`/`catch`/`finally`
 - First class functions
 - Lexical scoping
 - Embeddable

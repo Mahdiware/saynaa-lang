@@ -17,10 +17,13 @@ saynaa_function(
     return;
 
   if (stream != 0 && stream != 1 && stream != 2) {
-    SetRuntimeErrorFmt(vm,
-                       "Invalid stream (%g). Only use any of io.stdin, "
-                       "io.stdout, io.stderr.",
-                       stream);
+    char stream_buff[STR_INT_BUFF_SIZE];
+    sprintf(stream_buff, "%d", (int) stream);
+    vmRaiseValueErrorString(
+        vm, stringFormat(vm,
+                         "Invalid stream ($). Only use any of io.stdin, "
+                         "io.stdout, io.stderr.",
+                         stream_buff));
     return;
   }
 
@@ -31,7 +34,7 @@ saynaa_function(
 
   switch ((int) stream) {
     case 0:
-      SetRuntimeError(vm, "Cannot write to stdin.");
+      vmRaiseOSError(vm, "Cannot write to stdin.");
       return;
 
     case 1:
@@ -214,7 +217,7 @@ saynaa_function(
 
       // TODO: (fmt, ...) va_arg for runtime error public api.
       // If we reached here, that means it's an invalid mode string.
-      SetRuntimeError(vm, "Invalid mode string.");
+      vmRaiseValueError(vm, "Invalid mode string.");
       return;
     } while (false);
   }
@@ -228,7 +231,7 @@ saynaa_function(
     thiz->closed = false;
 
   } else {
-    SetRuntimeError(vm, "Error opening the file.");
+    vmRaiseOSError(vm, "Error opening the file.");
   }
 }
 
@@ -250,11 +253,11 @@ saynaa_function(
     if (!ValidateSlotNumber(vm, 1, &count_))
       return;
     if (floor(count_) != count_) {
-      SetRuntimeError(vm, "Expected an integer.");
+      vmRaiseTypeError(vm, "Expected an integer.");
       return;
     }
     if (count_ < 0 && count_ != -1) {
-      SetRuntimeError(vm, "Read bytes count should be either > 0 or == -1.");
+      vmRaiseValueError(vm, "Read bytes count should be either > 0 or == -1.");
       return;
     }
     count = (long) count_;
@@ -263,12 +266,12 @@ saynaa_function(
   File* file = (File*) GetThis(vm);
 
   if (file->closed) {
-    SetRuntimeError(vm, "Cannot read from a closed file.");
+    vmRaiseValueError(vm, "Cannot read from a closed file.");
     return;
   }
 
   if (!(file->mode & FMODE_READ) && !(_FMODE_EXT & file->mode)) {
-    SetRuntimeError(vm, "File is not readable.");
+    vmRaiseOSError(vm, "File is not readable.");
     return;
   }
 
@@ -305,7 +308,7 @@ saynaa_function(
   }
 
   if (is_read_failed) {
-    SetRuntimeError(vm, "C.fread() failed.");
+    vmRaiseOSError(vm, "C.fread() failed.");
     goto L_done;
   }
 
@@ -328,17 +331,17 @@ saynaa_function(
   File* file = (File*) GetThis(vm);
 
   if (file->closed) {
-    SetRuntimeError(vm, "Cannot read from a closed file.");
+    vmRaiseValueError(vm, "Cannot read from a closed file.");
     return;
   }
 
   if (!(file->mode & FMODE_READ) && !(_FMODE_EXT & file->mode)) {
-    SetRuntimeError(vm, "File is not readable.");
+    vmRaiseOSError(vm, "File is not readable.");
     return;
   }
 
   if (file->mode & _FMODE_BIN) {
-    SetRuntimeError(vm, "Cannot getline binary files.");
+    vmRaiseOSError(vm, "Cannot getline binary files.");
     return;
   }
 
@@ -384,13 +387,13 @@ saynaa_function(
     return;
 
   if (file->closed) {
-    SetRuntimeError(vm, "Cannot write to a closed file.");
+    vmRaiseValueError(vm, "Cannot write to a closed file.");
     return;
   }
 
   if (!(file->mode & FMODE_WRITE) && !(file->mode & FMODE_APPEND)
       && !(file->mode & _FMODE_EXT)) {
-    SetRuntimeError(vm, "File is not writable.");
+    vmRaiseOSError(vm, "File is not writable.");
     return;
   }
 
@@ -407,7 +410,7 @@ saynaa_function(_fileClose, "io.File.close()", "Closes the opend file.") {
 
   if (file->closed) {
     ASSERT(file->fp == NULL, OOPS);
-    SetRuntimeError(vm, "File already closed.");
+    vmRaiseValueError(vm, "File already closed.");
     return;
   }
 
@@ -439,7 +442,7 @@ saynaa_function(
     if (!ValidateSlotInteger(vm, 2, &whence))
       return;
     if (whence < 0 || whence > 2) {
-      SetRuntimeErrorFmt(vm, "Invalid whence value (%i).", whence);
+      vmRaiseValueError(vm, "Invalid whence value.");
       return;
     }
   }
@@ -447,7 +450,7 @@ saynaa_function(
   File* file = (File*) GetThis(vm);
 
   if (file->closed) {
-    SetRuntimeError(vm, "Cannot seek from a closed file.");
+    vmRaiseValueError(vm, "Cannot seek from a closed file.");
     return;
   }
 
@@ -462,7 +465,7 @@ saynaa_function(_fileTell, "io.File.tell() -> Number",
   File* file = (File*) GetThis(vm);
 
   if (file->closed) {
-    SetRuntimeError(vm, "Cannot tell from a closed file.");
+    vmRaiseValueError(vm, "Cannot tell from a closed file.");
     return;
   }
 

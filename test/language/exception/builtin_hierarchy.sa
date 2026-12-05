@@ -1,0 +1,46 @@
+# expect: value
+# expect: type
+# expect: runtime
+# expect: arithmetic
+# expect: zero
+# expect: io
+# expect: index
+# expect: key
+# expect: name
+# expect: assertion
+# expect: divide by zero
+# expect: out of bounds
+# expect: hierarchy ok
+
+function caught_by(exc, cls, label)
+  try
+    raise exc
+  catch cls as err
+    print(label)
+  end
+end
+
+caught_by(ValueError("v"), BaseException, "value")
+caught_by(TypeError("t"), Exception, "type")
+caught_by(RuntimeError("r"), Exception, "runtime")
+caught_by(ArithmeticError("a"), Exception, "arithmetic")
+caught_by(ZeroDivisionError("z"), ArithmeticError, "zero")
+caught_by(IOError("io"), Exception, "io")
+caught_by(IndexError("i"), Exception, "index")
+caught_by(KeyError("k"), Exception, "key")
+caught_by(NameError("n"), Exception, "name")
+caught_by(AssertionError("a"), Exception, "assertion")
+
+try
+  print(1 / 0)
+catch ZeroDivisionError as err
+  print("divide by zero")
+end
+
+try
+  print([1, 2][9])
+catch IndexError as err
+  print("out of bounds")
+end
+
+print("hierarchy ok")

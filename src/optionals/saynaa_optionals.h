@@ -19,13 +19,21 @@
 
 #include "../saynaa/saynaa.h"
 #include "../runtime/saynaa_core.h"
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_vm.h"
 #include "../shared/saynaa_common.h"
 #include "../shared/saynaa_value.h"
 #include "../utils/saynaa_utils.h"
 
 #define REPORT_ERRNO(fn) \
-  SetRuntimeErrorFmt(vm, "C." #fn " errno:%i - %s.", errno, strerror(errno))
+  do { \
+    char _saynaa_errno_buff[32]; \
+    sprintf(_saynaa_errno_buff, "%d", errno); \
+    vmRaiseBuiltinErrorString( \
+        vm, vOSError, \
+        stringFormat(vm, "C." #fn " errno:$ - $.", _saynaa_errno_buff, \
+                     strerror(errno))); \
+  } while (false)
 
 #define REGISTER_FN(module, name, fn, argc) \
   ModuleAddFunction(vm, module, name, fn, argc, DOCSTRING(fn))

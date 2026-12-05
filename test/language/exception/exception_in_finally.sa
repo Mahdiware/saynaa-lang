@@ -1,0 +1,29 @@
+# expect: new boom
+# expect: new boom again
+# expect: exception in finally ok
+
+try
+  try
+    raise ValueError("old")
+  finally
+    raise RuntimeError("new boom")
+  end
+catch RuntimeError as err
+  print(err)
+end
+
+function f()
+  try
+    raise ValueError("old")
+  finally
+    raise RuntimeError("new boom again")
+  end
+end
+
+try
+  f()
+catch Exception as err
+  print(err)
+end
+
+print("exception in finally ok")

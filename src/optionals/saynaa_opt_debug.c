@@ -15,13 +15,13 @@ static bool debugGetFrame(VM* vm, int level, CallFrame** out_frame, Var** out_en
     return false;
   }
   if (level < 0) {
-    SetRuntimeError(vm, "Level must be >= 0.");
+    vmRaiseValueError(vm, "Level must be >= 0.");
     return false;
   }
 
   int frame_index = fiber->frame_count - 1 - level;
   if (frame_index < 0) {
-    SetRuntimeError(vm, "Invalid call frame level.");
+    vmRaiseIndexError(vm, "Invalid call frame level.");
     return false;
   }
 
@@ -85,7 +85,7 @@ saynaa_function(debugGetLocal, "debug.getlocal(level:Number, index:Number) -> Va
     return;
 
   if (index <= 0) {
-    SetRuntimeError(vm, "Index must be >= 1.");
+    vmRaiseValueError(vm, "Index must be >= 1.");
     return;
   }
 
@@ -96,7 +96,7 @@ saynaa_function(debugGetLocal, "debug.getlocal(level:Number, index:Number) -> Va
 
   int32_t count = (int32_t) (end - (frame->rbp + 1));
   if (index > count) {
-    SetRuntimeError(vm, "Local index out of range.");
+    vmRaiseIndexError(vm, "Local index out of range.");
     return;
   }
 

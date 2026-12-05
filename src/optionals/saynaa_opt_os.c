@@ -171,7 +171,9 @@ saynaa_function(_osFileSize, "os.filesize(path:String) -> Number",
 
   struct stat path_stat;
   if (stat(path, &path_stat) || ((path_stat.st_mode & S_IFMT) != S_IFREG)) {
-    SetRuntimeErrorFmt(vm, "Path '%s' wasn't a file.", path);
+    vmRaiseBuiltinErrorString(
+        vm, vFileNotFoundError,
+        stringFormat(vm, "Path '$' wasn't a file.", path));
     return;
   }
 
@@ -269,7 +271,7 @@ saynaa_function(_osExepath, "os.exepath() -> String",
                 "Returns the path of the saynaa interpreter executable.") {
   char buff[MAX_PATH_LEN];
   if (!osGetExeFilePath(buff, MAX_PATH_LEN)) {
-    SetRuntimeError(vm, "Cannot obtain ececutable path.");
+    vmRaiseOSError(vm, "Cannot obtain executable path.");
     return;
   }
 

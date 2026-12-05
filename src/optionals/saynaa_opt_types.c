@@ -27,7 +27,8 @@ saynaa_function(_typesHash, "types.hash(value:Var) -> Number", "Returns the hash
   Var value = vm->fiber->ret[1];
 
   if (IS_OBJ(value) && !isObjectHashable(AS_OBJ(value)->type)) {
-    SetRuntimeErrorFmt(vm, "Type '%s' is not hashable.", varTypeName(value));
+    vmRaiseTypeErrorString(vm, stringFormat(vm, "Type '$' is not hashable.",
+                                            varTypeName(value)));
     return;
   }
 
@@ -70,10 +71,7 @@ saynaa_function(
   if (!ValidateSlotInteger(vm, 1, &n))
     return;
   if (n < 0x00 || n > 0xff) {
-    SetRuntimeErrorFmt(vm,
-                       "Expected integer in range "
-                       "0x00 to 0xff, got %i.",
-                       n);
+    vmRaiseValueError(vm, "Expected integer in range 0x00 to 0xff.");
     return;
   }
 
@@ -114,10 +112,7 @@ saynaa_function(
         if (!ValidateSlotInteger(vm, 1, &i))
           return;
         if (i < 0x00 || i > 0xff) {
-          SetRuntimeErrorFmt(vm,
-                             "Expected integer in range "
-                             "0x00 to 0xff, got %i.",
-                             i);
+          vmRaiseValueError(vm, "Expected integer in range 0x00 to 0xff.");
           return;
         }
 
@@ -144,9 +139,10 @@ saynaa_function(
       break;
   }
 
-  //<  internal function.
+  // Unsupported operand type for this native operation.
   const char* name = getVarTypeName(type);
-  SetRuntimeErrorFmt(vm, "Object %s cannot be written to ByteBuffer.", name);
+  vmRaiseTypeErrorString(vm, stringFormat(vm, "Object $ cannot be written to ByteBuffer.",
+                                          name));
 }
 
 saynaa_function(_bytebuffSubscriptGet, "types.ByteBuffer.[](index:Number)", "") {
@@ -154,14 +150,14 @@ saynaa_function(_bytebuffSubscriptGet, "types.ByteBuffer.[](index:Number)", "") 
   if (!ValidateSlotNumber(vm, 1, &index))
     return;
   if (floor(index) != index) {
-    SetRuntimeError(vm, "Expected an integer but got number.");
+    vmRaiseTypeError(vm, "Expected an integer but got number.");
     return;
   }
 
   ByteBuffer* thiz = GetThis(vm);
 
   if (index < 0 || index >= thiz->count) {
-    SetRuntimeError(vm, "Index out of bound");
+    vmRaiseIndexError(vm, "Index out of bound.");
     return;
   }
 
@@ -177,23 +173,23 @@ saynaa_function(_bytebuffSubscriptSet,
     return;
 
   if (floor(index) != index) {
-    SetRuntimeError(vm, "Expected an integer but got float.");
+    vmRaiseTypeError(vm, "Expected an integer but got float.");
     return;
   }
   if (floor(value) != value) {
-    SetRuntimeError(vm, "Expected an integer but got float.");
+    vmRaiseTypeError(vm, "Expected an integer but got float.");
     return;
   }
 
   ByteBuffer* thiz = GetThis(vm);
 
   if (index < 0 || index >= thiz->count) {
-    SetRuntimeError(vm, "Index out of bound");
+    vmRaiseIndexError(vm, "Index out of bound.");
     return;
   }
 
   if (value < 0x00 || value > 0xff) {
-    SetRuntimeError(vm, "Value should be in range 0x00 to 0xff.");
+    vmRaiseValueError(vm, "Value should be in range 0x00 to 0xff.");
     return;
   }
 

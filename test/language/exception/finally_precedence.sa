@@ -1,0 +1,24 @@
+# expect: from finally
+# expect: boom from finally
+# expect: precedence ok
+
+function return_over_exception()
+  try
+    raise ValueError("old")
+  finally
+    return "from finally"
+  end
+end
+print(return_over_exception())
+
+try
+  try
+    return 1
+  finally
+    raise ValueError("boom from finally")
+  end
+catch ValueError as err
+  print(err)
+end
+
+print("precedence ok")

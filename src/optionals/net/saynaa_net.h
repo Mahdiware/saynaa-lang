@@ -72,12 +72,12 @@ void netInitPlatform(void);
 // not set errno, so on Windows this uses WSAGetLastError() instead.
 const char* netLastErrorString(void);
 
-// Set a runtime error only when the current fiber does not already have one.
-// The VM asserts when a second error is assigned to the same fiber.
-#define NET_ERROR(vm, ...)                  \
-  do {                                      \
-    if (!VM_HAS_ERROR(vm))                  \
-      SetRuntimeErrorFmt(vm, __VA_ARGS__);  \
+// Report a failed network operation as an OSError, but never overwrite an
+// error that a nested script callback already published on this fiber.
+#define NET_ERROR(vm, ...)                              \
+  do {                                                  \
+    if (!VM_HAS_ERROR(vm))                              \
+      vmRaiseBuiltinErrorFmt(vm, vOSError, __VA_ARGS__); \
   } while (false)
 
 #define NET_ERRNO(vm, action) \

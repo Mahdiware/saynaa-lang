@@ -1,0 +1,42 @@
+# expect: outer caught second
+# expect: re-raised
+# expect: inner in handler
+# expect: handler exceptions ok
+
+try
+  try
+    raise ValueError("first")
+  catch ValueError as err
+    raise RuntimeError("second")
+  catch Exception as err
+    print("wrong sibling")
+  end
+catch RuntimeError as err
+  print("outer caught ${err}")
+end
+
+function risky()
+  try
+    raise ValueError("re-raised")
+  catch ValueError as err
+    raise err
+  end
+end
+
+try
+  risky()
+catch ValueError as err
+  print(err)
+end
+
+try
+  raise ValueError("boom")
+catch ValueError as err
+  try
+    raise RuntimeError("inner in handler")
+  catch RuntimeError as nested
+    print(nested)
+  end
+end
+
+print("handler exceptions ok")

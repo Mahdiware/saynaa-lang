@@ -103,6 +103,12 @@
 // if you want.
 #define MAX_STACK_SIZE 512 * (1024 * 1024)
 
+// The maximum number of active call frames across the chain of nested fibers.
+// The raw stack size limit above is far too large to be reached in practice:
+// call frames and stacks would exhaust memory first. A practical frame limit
+// makes excessive recursion raise a catchable RecursionError promptly.
+#define MAX_CALL_FRAMES 65536
+
 // The maximum number of argument function supported to call. This
 // value is arbitrary and feel free to change it. (Just used this limit for an
 // internal buffer to store values before calling a new fiber).

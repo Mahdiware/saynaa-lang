@@ -27,7 +27,7 @@ void setRegexError(VM* vm, int errornumber);
 void setRegexError(VM* vm, int errornumber) {
   PCRE2_UCHAR buffer[256];
   pcre2_get_error_message(errornumber, buffer, sizeof(buffer));
-  SetRuntimeErrorFmt(vm, "Regex Error: %s", (char*) buffer);
+  vmRaiseValueErrorString(vm, stringFormat(vm, "Regex Error: $", (char*) buffer));
 }
 
 // Helper to compile regex
@@ -431,7 +431,7 @@ void registerModuleRegex(VM* vm) {
 #else
 
 static void re_set_unavailable_error(VM* vm) {
-  SetRuntimeError(
+  vmRaiseNotImplementedError(
       vm, "Regex module is unavailable: PCRE2 headers/library are missing at build time.");
 }
 

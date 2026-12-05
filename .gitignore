@@ -57,6 +57,9 @@ references/
 *.x86_64
 *.hex
 /saynaa
+/test/internal/fatal_boundary
+/test/internal/bytecode_validation
+/test/internal/public_api
 
 # Debug files
 *.dSYM/

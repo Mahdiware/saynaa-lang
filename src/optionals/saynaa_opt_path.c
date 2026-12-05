@@ -131,8 +131,8 @@ saynaa_function(
   int argc = GetArgc(vm);
 
   if (argc > MAX_JOIN_PATHS) {
-    SetRuntimeError(
-        vm, "Cannot join more than " STRINGIFY(MAX_JOIN_PATHS) "paths.");
+    vmRaiseTypeError(
+        vm, "Cannot join more than " STRINGIFY(MAX_JOIN_PATHS) " paths.");
     return;
   }
 
@@ -252,7 +252,7 @@ saynaa_function(_pathListDir, "path.listdir(path:String='.') -> List",
   DIR* dirstream = opendir(path);
 
   if (dirstream == NULL) {
-    SetRuntimeErrorFmt(vm, "Cannot open directory '%s'.", path);
+    vmRaiseOSErrorString(vm, stringFormat(vm, "Cannot open directory '$'.", path));
     return;
   }
 

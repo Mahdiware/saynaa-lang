@@ -1,0 +1,77 @@
+# expect: Failure
+# expect: inner: inner boom
+# expect: outer: parsed
+# expect: value error
+# expect: type error
+# expect: general error
+# expect: 42
+# expect: caught boom
+# expect: propagation ok
+
+function first()
+  raise ValueError("Failure")
+end
+
+function second()
+  first()
+end
+
+function third()
+  second()
+end
+
+try
+  third()
+catch ValueError as err
+  print(err)
+end
+
+try
+  try
+    raise ValueError("inner boom")
+  catch ValueError as err
+    print("inner: ${err}")
+    raise RuntimeError("parsed")
+  end
+catch RuntimeError as err
+  print("outer: ${err}")
+end
+
+function risky(n)
+  if n == 1
+    raise ValueError("v")
+  elif n == 2
+    raise TypeError("t")
+  elif n == 3
+    raise RuntimeError("r")
+  end
+  return "none"
+end
+
+for i in 1..4
+  try
+    print(risky(i))
+  catch ValueError as err
+    print("value error")
+  catch TypeError as err
+    print("type error")
+  catch Exception as err
+    print("general error")
+  end
+end
+
+function outer()
+  x = 42
+  function inner()
+    print(x)
+    raise ValueError("boom")
+  end
+  try
+    inner()
+  catch ValueError as err
+    print("caught ${err}")
+  end
+end
+outer()
+
+print("propagation ok")

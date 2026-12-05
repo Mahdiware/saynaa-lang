@@ -90,8 +90,18 @@ typedef struct Configuration Configuration;
 
 typedef struct LoadScriptResult LoadScriptResult;
 
-// C function pointer which is callable by native module
-// functions.
+// C function pointer which is callable by native module functions.
+//
+// Error contract for native callbacks:
+//   - A recoverable language error is reported with SetRuntimeError() (or a
+//     typed vmRaise*() helper) and the callback simply returns; the VM then
+//     dispatches it to script catch/finally handlers.
+//   - A fatal internal failure is terminal for the current execution: it can
+//     never enter a script catch handler. Never clear or overwrite an error
+//     that is already pending, and never call the VM again after detecting a
+//     fatal status from a nested call -- just return.
+//   - Nested VM calls propagate fatal state to the current fiber automatically.
+//     Use GetExecutionStatus() to detect it and stop normal execution.
 typedef void (*nativeFn)(VM* vm);
 
 // A function that'll be called for all the allocation calls by VM.
@@ -196,6 +206,77 @@ typedef enum VarType {
   vINSTANCE,
 } VarType;
 
+// Built in exception classes. They form a regular Saynaa class hierarchy rooted
+// at BaseException, and are exposed to scripts by name just like the built in
+// primitive classes.
+typedef enum BuiltinException {
+  // BaseException and its direct descendants.
+  vBaseException = 0,
+  vSystemExit,
+  vKeyboardInterrupt,
+  vGeneratorExit,
+
+  // Ordinary application/runtime errors.
+  vException,
+
+  vArithmeticError,
+  vFloatingPointError,
+  vOverflowError,
+  vZeroDivisionError,
+
+  vAssertionError,
+  vAttributeError,
+  vBufferError,
+  vEOFError,
+
+  vImportError,
+  vModuleNotFoundError,
+
+  vLookupError,
+  vIndexError,
+  vKeyError,
+
+  vMemoryError,
+
+  vNameError,
+  vUnboundLocalError,
+
+  vOSError,
+  vFileNotFoundError,
+  vPermissionError,
+  vTimeoutError,
+  vConnectionError,
+
+  vReferenceError,
+
+  vRuntimeError,
+  vNotImplementedError,
+  vRecursionError,
+
+  vStopIteration,
+
+  vSyntaxError,
+  vIndentationError,
+  vTabError,
+
+  vSystemError,
+  vTypeError,
+  vValueError,
+
+  vWarning,
+  vDeprecationWarning,
+  vRuntimeWarning,
+  vSyntaxWarning,
+  vUserWarning,
+
+  vBUILTIN_EXCEPTION_COUNT,
+} BuiltinException;
+
+// "IOError" is a compatibility alias for "OSError" (Python keeps both names).
+// Scripts and native code can keep using the old name without getting a second,
+// incompatible class in the hierarchy.
+#define vIOError vOSError
+
 // Type enums of the heap allocated types.
 typedef enum ObjectType {
   OBJ_STRING = 0,
@@ -243,6 +324,18 @@ typedef enum Result {
   RESULT_BYTECODE_TRUNCATED,
   RESULT_BYTECODE_IO_ERROR,
 } Result;
+
+// Outcome of the most recent execution on a VM. `Result` above describes the
+// operation's status; this enum distinguishes the *reason* behind a failure.
+// Both an uncaught recoverable language exception and a fatal internal failure
+// return RESULT_RUNTIME_ERROR from Run*/Call* functions, so hosts and native
+// callbacks must use GetExecutionStatus() when they need to tell them apart.
+typedef enum ExecutionStatus {
+  EXECUTION_NONE = 0,  // No active fiber (for example before the first run).
+  EXECUTION_OK,        // Active execution with no pending error.
+  EXECUTION_EXCEPTION, // Recoverable language exception; catchable by scripts.
+  EXECUTION_FATAL,     // Internal/runtime invariant failure; never catchable.
+} ExecutionStatus;
 
 typedef struct LoadScriptResult {
   char* content;    // script source or bytecode buffer
@@ -416,6 +509,22 @@ PUBLIC void SetRuntimeError(VM* vm, const char* message);
 
 // Set a runtime error with C formated string.
 PUBLIC void SetRuntimeErrorFmt(VM* vm, const char* fmt, ...);
+
+// Query the current execution outcome without accessing private Fiber state.
+// Safe to call from a nativeFn callback, after Run*/Call* return, and on a
+// freshly created VM. A new VM has a clean bootstrap fiber and therefore
+// reports EXECUTION_OK; EXECUTION_NONE is reserved for a NULL VM pointer or a
+// VM with neither an active fiber nor a recorded outcome.
+PUBLIC ExecutionStatus GetExecutionStatus(const VM* vm);
+
+// Convenience predicates equivalent to comparing GetExecutionStatus(vm).
+PUBLIC bool HasPendingException(const VM* vm);
+PUBLIC bool HasFatalError(const VM* vm);
+
+// Message associated with the pending error, or NULL when none is pending.
+// The returned string is owned by the VM and stays valid until the next
+// operation that changes the VM's error state.
+PUBLIC const char* GetErrorMessage(const VM* vm);
 
 // Returns native [this] of the current method as a void*.
 PUBLIC void* GetThis(const VM* vm);

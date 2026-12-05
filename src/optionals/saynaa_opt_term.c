@@ -405,7 +405,7 @@ saynaa_function(_termSetPosition, "term.setposition(x:Number, y:Number) -> Null"
     }
 
   } else {
-    SetRuntimeError(vm, "Invalid arguments.");
+    vmRaiseTypeError(vm, "Invalid arguments.");
     return;
   }
   _termCtxWriteFmt(vm, "\x1b[%d;%dH", (int) y + 1, (int) x + 1);

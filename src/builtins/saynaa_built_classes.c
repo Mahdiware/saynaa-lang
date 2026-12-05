@@ -5,6 +5,8 @@
 
 #include "saynaa_built_classes.h"
 
+#include "../runtime/saynaa_exceptions.h"
+
 #include <math.h>
 
 static void _listJoinImpl(VM* vm, List* list, String* sep) {
@@ -52,16 +54,16 @@ static void _ctorNumber(VM* vm) {
     const char* err = utilToNumber(str->data, &value);
     if (err == NULL)
       RET(VAR_NUM(value));
-    VM_SET_ERROR(vm, newString(vm, err));
+    vmRaiseValueError(vm, err);
     RET(VAR_NULL);
   }
 
-  VM_SET_ERROR(vm, newString(vm, "Argument must be numeric or string."));
+  vmRaiseTypeError(vm, "Argument must be numeric or string.");
 }
 
 static void _ctorPointer(VM* vm) {
   if (!CheckArgcRange(vm, ARGC, 1, 1)) {
-    VM_SET_ERROR(vm, newString(vm, "Argument must be Pointer"));
+    vmRaiseTypeError(vm, "Argument must be Pointer");
     return;
   }
 
@@ -69,7 +71,7 @@ static void _ctorPointer(VM* vm) {
     Pointer* ptr = (Pointer*) AS_OBJ(ARG(1));
     RET(VAR_OBJ(newPointer(vm, ptr->native_ptr, ptr->destructor)));
   } else {
-    VM_SET_ERROR(vm, newString(vm, "Argument must be Pointer"));
+    vmRaiseTypeError(vm, "Argument must be Pointer");
   }
 }
 
@@ -169,7 +171,7 @@ saynaa_function(_objNew, "Object._new([cls:Class]) -> Var",
       return;
   } else {
     if (!IS_OBJ_TYPE(THIS, OBJ_CLASS)) {
-      RET_ERR(newString(vm, "_new requires a Class context."));
+      RET_RUNTIME_ERROR("_new requires a Class context.");
     }
     cls = (Class*) AS_OBJ(THIS);
   }
@@ -245,7 +247,7 @@ saynaa_function(_stringFind, "String.find(sub:String[, start:Number=0]) -> Numbe
   int char_length = utf8_length(thiz->data);
 
   if (char_length < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   if (start < 0)
@@ -260,7 +262,7 @@ saynaa_function(_stringFind, "String.find(sub:String[, start:Number=0]) -> Numbe
   int start_byte = utf8_byteOffset(thiz->data, (size_t) start);
 
   if (start_byte < 0)
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
 
   // Search bytes, but return a Unicode character index.
   const char* match = (const char*) utilMemMem(thiz->data + start_byte,
@@ -275,7 +277,7 @@ saynaa_function(_stringFind, "String.find(sub:String[, start:Number=0]) -> Numbe
   int result = utf8_length(thiz->data);
 
   if (result < 0)
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
 
   // Count characters before the match.
   size_t pos = 0;
@@ -287,7 +289,7 @@ saynaa_function(_stringFind, "String.find(sub:String[, start:Number=0]) -> Numbe
     int bytes = utf8_decodeBytes((const uint8_t*) (thiz->data + pos), &value);
 
     if (bytes <= 0)
-      RET_ERR(newString(vm, "Invalid UTF-8 string."));
+      RET_VALUE_ERROR("Invalid UTF-8 string.");
 
     pos += bytes;
     char_index++;
@@ -332,7 +334,7 @@ saynaa_function(_stringRFind, "String.rfind(sub:String[, start:Number=0]) -> Num
   int char_length = utf8_length(thiz->data);
 
   if (char_length < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   /*
@@ -358,7 +360,7 @@ saynaa_function(_stringRFind, "String.rfind(sub:String[, start:Number=0]) -> Num
   int start_byte = utf8_byteOffset(thiz->data, (size_t) start);
 
   if (start_byte < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   /*
@@ -444,7 +446,7 @@ saynaa_function(
   int char_length = utf8_length(thiz->data);
 
   if (char_length < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   int64_t end = char_length;
@@ -474,7 +476,7 @@ saynaa_function(
   int end_byte = utf8_byteOffset(thiz->data, (size_t) end);
 
   if (start_byte < 0 || end_byte < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   RET(VAR_OBJ(newStringLength(vm, thiz->data + start_byte, (uint32_t) (end_byte - start_byte))));
@@ -501,7 +503,7 @@ saynaa_function(_stringRep, "String.rep(count:Number) -> String",
   if (!validateInteger(vm, ARG(1), &count, "Argument 1"))
     return;
   if (count < 0) {
-    RET_ERR(newString(vm, "count should be >= 0"));
+    RET_VALUE_ERROR("count should be >= 0");
   }
 
   String* thiz = (String*) AS_OBJ(THIS);
@@ -510,7 +512,7 @@ saynaa_function(_stringRep, "String.rep(count:Number) -> String",
 
   uint64_t total = (uint64_t) thiz->length * (uint64_t) count;
   if (total > UINT32_MAX) {
-    RET_ERR(newString(vm, "Resulting string is too large."));
+    RET_EXC(vOverflowError, newString(vm, "Resulting string is too large."));
   }
 
   char* buff = (char*) Realloc(vm, NULL, (size_t) total);
@@ -534,7 +536,7 @@ saynaa_function(_stringByte, "String.byte(index:Number) -> Number",
   if (index < 0)
     index = (int64_t) thiz->length + index;
   if (index < 0 || index >= (int64_t) thiz->length) {
-    RET_ERR(newString(vm, "String.byte index out of bounds."));
+    RET_INDEX_ERROR("String.byte index out of bounds.");
   }
 
   RET(VAR_NUM((double) (uint8_t) thiz->data[index]));
@@ -575,7 +577,7 @@ saynaa_function(_stringMatch, "String.match(sub:String[, start:Number=0]) -> Str
   int char_length = utf8_length(thiz->data);
 
   if (char_length < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   // Normalize negative index.
@@ -593,7 +595,7 @@ saynaa_function(_stringMatch, "String.match(sub:String[, start:Number=0]) -> Str
   int start_byte = utf8_byteOffset(thiz->data, (size_t) start);
 
   if (start_byte < 0) {
-    RET_ERR(newString(vm, "Invalid UTF-8 string."));
+    RET_VALUE_ERROR("Invalid UTF-8 string.");
   }
 
   const char* match = (const char*) utilMemMem(thiz->data + start_byte,
@@ -622,7 +624,7 @@ saynaa_function(_stringGSub, "String.gsub(old:String, new:String[, count:Number=
     if (!validateInteger(vm, ARG(3), &count, "Argument 3"))
       return;
     if (count < 0 && count != -1) {
-      RET_ERR(newString(vm, "count should either be >= 0 or -1"));
+      RET_VALUE_ERROR("count should either be >= 0 or -1");
     }
   }
 
@@ -630,7 +632,7 @@ saynaa_function(_stringGSub, "String.gsub(old:String, new:String[, count:Number=
 
   String* result = stringReplace(vm, thiz, old, new_, (int32_t) count);
   if (result == NULL) {
-    RET_ERR(newString(vm, "Failed to replace string."));
+    RET_VALUE_ERROR("Failed to replace string.");
   }
 
   String* out = newStringLength(vm, result->data, result->length);
@@ -643,7 +645,7 @@ saynaa_function(_stringGMatch, "String.gmatch(sub:String) -> List",
   if (!validateArgString(vm, 1, &sub))
     return;
   if (sub->length == 0) {
-    RET_ERR(newString(vm, "sub must not be empty."));
+    RET_VALUE_ERROR("sub must not be empty.");
   }
 
   String* thiz = (String*) AS_OBJ(THIS);
@@ -691,13 +693,13 @@ saynaa_function(
     if (!validateInteger(vm, ARG(3), &count, "Argument 3"))
       return;
     if (count < 0 && count != -1) {
-      RET_ERR(newString(vm, "count should either be >= 0 or -1"));
+      RET_VALUE_ERROR("count should either be >= 0 or -1");
     }
   }
 
   String* result = stringReplace(vm, thiz, old, new_, (int32_t) count);
   if (result == NULL) {
-    RET_ERR(newString(vm, "Failed to replace string."));
+    RET_VALUE_ERROR("Failed to replace string.");
   }
 
   String* out = newStringLength(vm, result->data, result->length);
@@ -773,7 +775,7 @@ saynaa_function(_stringStartswith,
       Var pre_var = prefixes->elements.data[i];
 
       if (!IS_OBJ_TYPE(pre_var, OBJ_STRING)) {
-        RET_ERR(newString(vm, "Expected a String for prefix."));
+        RET_TYPE_ERROR("Expected a String for prefix.");
       }
 
       String* pre = (String*) AS_OBJ(pre_var);
@@ -799,7 +801,7 @@ saynaa_function(_stringStartswith,
     RET(VAR_FALSE);
   }
 
-  RET_ERR(newString(vm, "Expected a String or a List of prefixes."));
+  RET_TYPE_ERROR("Expected a String or a List of prefixes.");
 }
 
 saynaa_function(_stringEndswith, "String.endswith(suffix: String | List) -> Bool",
@@ -837,7 +839,7 @@ saynaa_function(_stringEndswith, "String.endswith(suffix: String | List) -> Bool
       Var suff_var = suffixes->elements.data[i];
 
       if (!IS_OBJ_TYPE(suff_var, OBJ_STRING)) {
-        RET_ERR(newString(vm, "Expected a String for suffix."));
+        RET_TYPE_ERROR("Expected a String for suffix.");
       }
 
       String* suf = (String*) AS_OBJ(suff_var);
@@ -865,7 +867,7 @@ saynaa_function(_stringEndswith, "String.endswith(suffix: String | List) -> Bool
     RET(VAR_FALSE);
   }
 
-  RET_ERR(newString(vm, "Expected a String or a List of suffixes."));
+  RET_TYPE_ERROR("Expected a String or a List of suffixes.");
 }
 
 saynaa_function(_listAppend, "List.append(value:Var) -> List",
@@ -886,7 +888,7 @@ saynaa_function(_listInsert, "List.insert(index:Number, value:Var) -> Null",
     return;
 
   if (index < 0 || index > thiz->elements.count) {
-    RET_ERR(newString(vm, "List.insert index out of bounds."));
+    RET_INDEX_ERROR("List.insert index out of bounds.");
   }
 
   listInsert(vm, thiz, (uint32_t) index, ARG(2));
@@ -901,7 +903,7 @@ saynaa_function(_listPop, "List.pop(index:Number=-1) -> Var",
     return;
 
   if (thiz->elements.count == 0) {
-    RET_ERR(newString(vm, "Cannot pop from an empty list."));
+    RET_INDEX_ERROR("Cannot pop from an empty list.");
   }
 
   int64_t index = -1;
@@ -913,7 +915,7 @@ saynaa_function(_listPop, "List.pop(index:Number=-1) -> Var",
     index = thiz->elements.count + index;
 
   if (index < 0 || index >= thiz->elements.count) {
-    RET_ERR(newString(vm, "List.pop index out of bounds."));
+    RET_INDEX_ERROR("List.pop index out of bounds.");
   }
   RET(listRemoveAt(vm, thiz, (uint32_t) index));
 }
@@ -976,7 +978,7 @@ saynaa_function(_listResize, "List.resize(length:Number) -> List",
     len = thiz->elements.count + len;
   }
   if (len < 0) {
-    RET_ERR(newString(vm, "List.resize index out of bounds."));
+    RET_INDEX_ERROR("List.resize index out of bounds.");
   }
 
   if (len == 0) {
@@ -1036,7 +1038,8 @@ saynaa_function(_mapPop, "Map.pop(key:Var) -> Var", "Pops the value at the key a
   Map* thiz = (Map*) AS_OBJ(THIS);
   Var value = mapRemoveKey(vm, thiz, ARG(1));
   if (IS_UNDEF(value)) {
-    RET_ERR(stringFormat(vm, "Key '@' does not exists.", toRepr(vm, ARG(1))));
+    RET_EXC(vKeyError, stringFormat(vm, "Key '@' does not exists.",
+                                    toRepr(vm, ARG(1))));
   }
   RET(value);
 }
@@ -1056,8 +1059,7 @@ saynaa_function(
 
   Closure* method;
   if (!hasMethod(vm, instance, method_name, &method) || method != thiz->method) {
-    VM_SET_ERROR(vm, newString(vm, "Cannot bind method, instance and method "
-                                   "types miss-match."));
+    vmRaiseTypeError(vm, "Cannot bind method, instance and method types miss-match.");
     return;
   }
 
@@ -1113,7 +1115,8 @@ saynaa_function(_moduleDelete, "Module.delete(variable:String) -> Null",
 
   Module* thiz = (Module*) AS_OBJ(THIS);
   if (!moduleDeleteGlobal(vm, thiz, variable->data, variable->length)) {
-    VM_SET_ERROR(vm, stringFormat(vm, "Name '@' is not defined.", variable));
+    vmRaiseBuiltinErrorString(vm, vNameError,
+                              stringFormat(vm, "Name '@' is not defined.", variable));
   }
 
   RET(VAR_NULL);
@@ -1157,8 +1160,178 @@ saynaa_function(
 #undef THIS
 
 /*****************************************************************************/
+/* BUILTIN EXCEPTION CLASS METHODS                                            */
+/*****************************************************************************/
+
+saynaa_function(_excInit, "BaseException._init(message: String)",
+                "Store the exception message.") {
+  Var thiz = vm->fiber->thiz;
+
+  String* msg;
+  bool temp_msg = false;
+  if (ARGC >= 1 && !IS_NULL(ARG(1))) {
+    if (IS_OBJ_TYPE(ARG(1), OBJ_STRING)) {
+      msg = (String*) AS_OBJ(ARG(1));
+    } else {
+      msg = varToString(vm, ARG(1), false);
+      if (msg == NULL)
+        return;
+      temp_msg = true;
+    }
+  } else {
+    msg = newStringLength(vm, NULL, 0);
+    temp_msg = true;
+  }
+  if (temp_msg)
+    vmPushTempRef(vm, &msg->_super); // msg.
+
+  String* name = newInternedString(vm, "message");
+  vmPushTempRef(vm, &name->_super); // name.
+  varSetAttrib(vm, thiz, name, VAR_OBJ(msg), true);
+  vmPopTempRef(vm); // name.
+  if (temp_msg)
+    vmPopTempRef(vm); // msg.
+
+  RET(thiz);
+}
+
+saynaa_function(_excStr, "BaseException._str() -> String",
+                "Return the exception message.") {
+  Var thiz = vm->fiber->thiz;
+  String* name = newInternedString(vm, "message");
+  vmPushTempRef(vm, &name->_super); // name.
+  Var value = varGetAttrib(vm, thiz, name, true, false);
+  vmPopTempRef(vm); // name.
+  if (VM_HAS_ERROR(vm))
+    return;
+
+  if (!IS_OBJ_TYPE(value, OBJ_STRING)) {
+    value = VAR_OBJ(newString(vm, ""));
+  }
+  RET(value);
+}
+
+/*****************************************************************************/
 /* BUILTIN CLASS INITIALIZATION                                              */
 /*****************************************************************************/
+
+// Build the built in exception hierarchy. The classes are regular Class
+// objects and use the very same inheritance/method dispatch machinery as
+// script defined classes.
+static void initializeBuiltinExceptions(VM* vm) {
+#define NEW_EXC(name, index, super_) \
+  do { \
+    Class* cls = newClass(vm, name, (int) strlen(name), super_, NULL, NULL, NULL); \
+    /* Register each class immediately: allocating the next one may trigger a \
+       GC, and every already created class must be a root by then. */ \
+    cls->is_exception = true; \
+    vm->builtin_exceptions[index] = cls; \
+  } while (false)
+
+  Class* object = vm->builtin_classes[vOBJECT];
+
+  NEW_EXC("BaseException", vBaseException, object);
+  Class* base = vm->builtin_exceptions[vBaseException];
+
+  NEW_EXC("SystemExit", vSystemExit, base);
+  NEW_EXC("KeyboardInterrupt", vKeyboardInterrupt, base);
+  NEW_EXC("GeneratorExit", vGeneratorExit, base);
+
+  NEW_EXC("Exception", vException, base);
+  Class* exc = vm->builtin_exceptions[vException];
+
+  NEW_EXC("ArithmeticError", vArithmeticError, exc);
+  Class* arithmetic = vm->builtin_exceptions[vArithmeticError];
+  NEW_EXC("FloatingPointError", vFloatingPointError, arithmetic);
+  NEW_EXC("OverflowError", vOverflowError, arithmetic);
+  NEW_EXC("ZeroDivisionError", vZeroDivisionError, arithmetic);
+
+  NEW_EXC("AssertionError", vAssertionError, exc);
+  NEW_EXC("AttributeError", vAttributeError, exc);
+  NEW_EXC("BufferError", vBufferError, exc);
+  NEW_EXC("EOFError", vEOFError, exc);
+
+  NEW_EXC("ImportError", vImportError, exc);
+  NEW_EXC("ModuleNotFoundError", vModuleNotFoundError,
+          vm->builtin_exceptions[vImportError]);
+
+  NEW_EXC("LookupError", vLookupError, exc);
+  Class* lookup = vm->builtin_exceptions[vLookupError];
+  NEW_EXC("IndexError", vIndexError, lookup);
+  NEW_EXC("KeyError", vKeyError, lookup);
+
+  NEW_EXC("MemoryError", vMemoryError, exc);
+
+  NEW_EXC("NameError", vNameError, exc);
+  NEW_EXC("UnboundLocalError", vUnboundLocalError,
+          vm->builtin_exceptions[vNameError]);
+
+  // IOError is a compatibility alias for OSError: both names resolve to this
+  // one class object (see vmBuiltinExceptionIndexByName()).
+  NEW_EXC("OSError", vOSError, exc);
+  Class* os_error = vm->builtin_exceptions[vOSError];
+  NEW_EXC("FileNotFoundError", vFileNotFoundError, os_error);
+  NEW_EXC("PermissionError", vPermissionError, os_error);
+  NEW_EXC("TimeoutError", vTimeoutError, os_error);
+  NEW_EXC("ConnectionError", vConnectionError, os_error);
+
+  NEW_EXC("ReferenceError", vReferenceError, exc);
+
+  NEW_EXC("RuntimeError", vRuntimeError, exc);
+  Class* runtime = vm->builtin_exceptions[vRuntimeError];
+  NEW_EXC("NotImplementedError", vNotImplementedError, runtime);
+  NEW_EXC("RecursionError", vRecursionError, runtime);
+
+  NEW_EXC("StopIteration", vStopIteration, exc);
+
+  NEW_EXC("SyntaxError", vSyntaxError, exc);
+  NEW_EXC("IndentationError", vIndentationError,
+          vm->builtin_exceptions[vSyntaxError]);
+  NEW_EXC("TabError", vTabError, vm->builtin_exceptions[vIndentationError]);
+
+  NEW_EXC("SystemError", vSystemError, exc);
+  NEW_EXC("TypeError", vTypeError, exc);
+  NEW_EXC("ValueError", vValueError, exc);
+
+  NEW_EXC("Warning", vWarning, exc);
+  Class* warning = vm->builtin_exceptions[vWarning];
+  NEW_EXC("DeprecationWarning", vDeprecationWarning, warning);
+  NEW_EXC("RuntimeWarning", vRuntimeWarning, warning);
+  NEW_EXC("SyntaxWarning", vSyntaxWarning, warning);
+  NEW_EXC("UserWarning", vUserWarning, warning);
+#undef NEW_EXC
+
+  for (int i = 0; i < vBUILTIN_EXCEPTION_COUNT; i++) {
+    ASSERT(vm->builtin_exceptions[i] != NULL, OOPS);
+    vm->builtin_exceptions[i]->is_exception = true;
+  }
+
+#define ADD_EXC_METHOD(name, ptr, arity_) \
+  do { \
+    Function* fn = newFunction(vm, name, (int) strlen(name), NULL, true, \
+                               DOCSTRING(ptr), NULL); \
+    fn->is_method = true; \
+    fn->native = ptr; \
+    fn->arity = arity_; \
+    vmPushTempRef(vm, &fn->_super); /* fn. */ \
+    Closure* method = newClosure(vm, fn); \
+    vmPushTempRef(vm, &method->_super); /* method. */ \
+    base->magic_methods[(arity_ == 0) ? METHOD_STR : METHOD_INIT] = method; \
+    ClosureBufferWrite(&base->methods, vm, method); \
+    if (base->method_lookup == NULL) \
+      base->method_lookup = newMap(vm); \
+    String* method_name = newInternedString(vm, name); \
+    vmPushTempRef(vm, &method_name->_super); /* method_name. */ \
+    mapSet(vm, base->method_lookup, VAR_OBJ(method_name), VAR_OBJ(method)); \
+    vmPopTempRef(vm); /* method_name. */ \
+    vmPopTempRef(vm); /* method. */ \
+    vmPopTempRef(vm); /* fn. */ \
+  } while (false)
+
+  ADD_EXC_METHOD("_init", _excInit, 1);
+  ADD_EXC_METHOD("_str", _excStr, 0);
+#undef ADD_EXC_METHOD
+}
 
 void initializeBuiltinClasses(VM* vm) {
   for (int i = 0; i < vINSTANCE; i++) {
@@ -1271,4 +1444,6 @@ void initializeBuiltinClasses(VM* vm) {
   ADD_METHOD(vFIBER, "resume", _fiberResume, -1);
 
 #undef ADD_METHOD
+
+  initializeBuiltinExceptions(vm);
 }

@@ -6,6 +6,7 @@
 #include "saynaa_debug.h"
 
 #include "../runtime/saynaa_vm.h"
+#include "../shared/saynaa_decode.h"
 
 #include <stdio.h>
 
@@ -216,13 +217,31 @@ static void _reportStackFrame(VM* vm, CallFrame* frame) {
 
 void reportRuntimeError(VM* vm, Fiber* fiber) {
   WriteFn writefn = vm->config.stderr_write;
-  if (writefn == NULL)
+  if (writefn == NULL || fiber == NULL || fiber->error == NULL)
     return;
 
-  // Error message.
-  _printRed(vm, "Error: ");
+  // Error message. Catchable exceptions report their real class so an uncaught
+  // failure reads like "ZeroDivisionError: division by zero". Fatal internal
+  // errors are reported distinctly and never as a language exception.
+  if (fiber->fatal_error) {
+    _printRed(vm, "Fatal internal error: ");
+  } else {
+    _printRed(vm, "Error: ");
+  }
+  if (IS_OBJ_TYPE(fiber->exception, OBJ_INST)) {
+    Instance* inst = (Instance*) AS_OBJ(fiber->exception);
+    if (inst->cls != NULL && inst->cls->name != NULL) {
+      writefn(vm, inst->cls->name->data);
+      writefn(vm, ": ");
+    }
+  }
   writefn(vm, fiber->error->data);
   writefn(vm, "\n");
+
+  // A fatal failure may have been raised from corrupt frame state. Reporting
+  // must not itself dereference that state.
+  if (fiber->frames == NULL || fiber->frame_count <= 0)
+    return;
 
   // If the stack frames are greater than 2 * max_dump_frames + 1,
   // we're only print the first [max_dump_frames] and last [max_dump_frames]
@@ -338,7 +357,6 @@ String* dumpFunctionCode(VM* vm, Function* func) {
   uint32_t* lines = func->fn->oplines.data;
   uint32_t line = 1, last_line = 0;
 
-  const size_t op_names_count = sizeof(op_names) / sizeof(op_names[0]);
   const uint32_t oplines_count = func->fn->oplines.count;
 
   // Either path or name should be valid to a module.
@@ -373,9 +391,17 @@ String* dumpFunctionCode(VM* vm, Function* func) {
     _PRINT_INT(i, _INT_WIDTH - 1);
     PRINT(_INDENTATION);
 
-    uint8_t raw_op = opcodes[i];
-    if (raw_op >= op_names_count) {
-      ByteBufferAddStringFmt(&bb, vm, "<invalid-opcode:%u>", raw_op);
+    // Use the shared decoder so disassembly and validation always agree on
+    // instruction boundaries, including PUSH_TRY and PUSH_CLOSURE tails.
+    SaynaaDecodeContext decode_ctx;
+    decode_ctx.module = func->owner;
+    decode_ctx.remap = NULL;
+    decode_ctx.remap_count = 0;
+    SaynaaInstruction insn;
+    Result status = saynaa_decode_instruction(
+        opcodes, func->fn->opcodes.count, i, &decode_ctx, &insn);
+    if (status != RESULT_SUCCESS) {
+      ByteBufferAddStringFmt(&bb, vm, "<invalid-opcode:%u>", opcodes[i]);
       NEWLINE();
       i++; // advance past this byte
       // Truncate if buffer grows too large
@@ -388,6 +414,7 @@ String* dumpFunctionCode(VM* vm, Function* func) {
       continue;
     }
 
+    uint8_t raw_op = insn.opcode;
     const char* op_name = op_names[raw_op];
     uint32_t op_length = (uint32_t) strlen(op_name);
     PRINT(op_name);
@@ -399,7 +426,7 @@ String* dumpFunctionCode(VM* vm, Function* func) {
     }
 
     Opcode op = (Opcode) raw_op;
-    i++;
+    i = insn.operand_at; // READ_BYTE/READ_SHORT below read the operands.
     switch (op) {
       case OP_PUSH_CONSTANT:
         {
@@ -421,6 +448,7 @@ String* dumpFunctionCode(VM* vm, Function* func) {
           break;
         }
 
+      case OP_PUSH_NULL:
       case OP_PUSH_0:
       case OP_PUSH_TRUE:
       case OP_PUSH_FALSE:
@@ -568,6 +596,18 @@ String* dumpFunctionCode(VM* vm, Function* func) {
           break;
         }
 
+      case OP_PUSH_BUILTIN_EXC:
+        {
+          int index = READ_BYTE();
+          ASSERT_INDEX(index, vBUILTIN_EXCEPTION_COUNT);
+          const char* name = vm->builtin_exceptions[index]->name->data;
+          PRINT_INT(index);
+          PRINT(" [Exception:");
+          PRINT(name);
+          PRINT("]\n");
+          break;
+        }
+
       case OP_PUSH_UPVALUE:
       case OP_STORE_UPVALUE:
         {
@@ -614,6 +654,7 @@ String* dumpFunctionCode(VM* vm, Function* func) {
         break;
 
       case OP_IMPORT:
+      case OP_IMPORT_WILDCARD:
         {
           int index = READ_SHORT();
           String* name = moduleGetStringAt(func->owner, index);
@@ -689,8 +730,53 @@ String* dumpFunctionCode(VM* vm, Function* func) {
         }
 
       case OP_RETURN:
+      case OP_RAISE:
+      case OP_PUSH_EXCEPTION:
+      case OP_END_FINALLY:
         NO_ARGS();
         break;
+
+      case OP_PUSH_TRY:
+        {
+          // 1 byte catch count, 2 bytes per handler, finally and after.
+          int catch_count = READ_BYTE();
+          PRINT_INT(catch_count);
+          PRINT(" (handlers:");
+          for (int c = 0; c < catch_count; c++) {
+            int offset = READ_SHORT();
+            PRINT(" ");
+            _PRINT_INT(i + offset, 0);
+          }
+          int finally_offset = READ_SHORT();
+          int after_offset = READ_SHORT();
+          PRINT(") finally:");
+          _PRINT_INT(finally_offset == 0xffff ? -1 : (int) (i + finally_offset), 0);
+          PRINT(" after:");
+          _PRINT_INT((int) (i + after_offset), 0);
+          NEWLINE();
+          break;
+        }
+
+      case OP_TRY_END:
+      case OP_BREAK:
+        {
+          int offset = READ_SHORT();
+          PRINT_INT(offset);
+          PRINT(" (ip:");
+          _PRINT_INT(i + offset, 0);
+          PRINT(")\n");
+          break;
+        }
+
+      case OP_CONTINUE:
+        {
+          int offset = READ_SHORT();
+          PRINT_INT(-offset);
+          PRINT(" (ip:");
+          _PRINT_INT(i - offset, 0);
+          PRINT(")\n");
+          break;
+        }
 
       case OP_GET_ATTRIB:
       case OP_GET_ATTRIB_KEEP:
@@ -759,6 +845,9 @@ String* dumpFunctionCode(VM* vm, Function* func) {
         UNREACHABLE();
         break;
     }
+
+    // Skip the whole instruction, including variable length operand tables.
+    i = insn.offset + insn.size;
   }
 
   // Convert buffer to String and return

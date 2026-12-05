@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_vm.h"
 #include "saynaa_internal.h"
 #include "saynaa_value.h"
@@ -19,7 +20,8 @@
     if (!IS_OBJ(var) || AS_OBJ(var)->type != m_type) { \
       char buff[12]; \
       sprintf(buff, "%d", arg); \
-      VM_SET_ERROR(vm, stringFormat(vm, "Expected a " m_name " at argument $.", buff, false)); \
+      vmRaiseTypeErrorString( \
+          vm, stringFormat(vm, "Expected a " m_name " at argument $.", buff, false)); \
       return false; \
     } \
     *value = (m_class*) AS_OBJ(var); \

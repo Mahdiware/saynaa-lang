@@ -1,0 +1,109 @@
+# expect: division
+# expect: modulo
+# expect: operand
+# expect: callable
+# expect: arity
+# expect: index type
+# expect: index range
+# expect: key
+# expect: name
+# expect: attribute
+# expect: conversion value
+# expect: conversion type
+# expect: assertion
+# expect: filesystem
+# expect: typed errors ok
+
+try
+  print(1 / 0)
+catch ZeroDivisionError as err
+  print("division")
+end
+
+try
+  print(1 % 0)
+catch ZeroDivisionError as err
+  print("modulo")
+end
+
+try
+  print(1 + "x")
+catch TypeError as err
+  print("operand")
+end
+
+try
+  x = 1
+  x()
+catch TypeError as err
+  print("callable")
+end
+
+s = "abc"
+try
+  s.byte()
+catch TypeError as err
+  print("arity")
+end
+
+l = [1, 2]
+try
+  print(l["x"])
+catch TypeError as err
+  print("index type")
+end
+
+try
+  print(l[9])
+catch IndexError as err
+  print("index range")
+end
+
+try
+  print({}["x"])
+catch KeyError as err
+  print("key")
+end
+
+try
+  print(nope_var_xyz)
+catch NameError as err
+  print("name")
+end
+
+class Target
+end
+
+try
+  print(Target().zzz)
+catch AttributeError as err
+  print("attribute")
+end
+
+try
+  print(Number("xyz"))
+catch ValueError as err
+  print("conversion value")
+end
+
+try
+  print(int("xyz"))
+catch TypeError as err
+  print("conversion type")
+end
+
+try
+  assert(false, "bad")
+catch AssertionError as err
+  print("assertion")
+end
+
+import os
+
+try
+  os.unlink("/definitely/not/exists/saynaa-exception-test-xyz")
+catch OSError as err
+  print("filesystem")
+end
+
+print("typed errors ok")

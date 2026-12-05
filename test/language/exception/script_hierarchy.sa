@@ -1,0 +1,42 @@
+# expect: script ValueError: custom
+# expect: builtin value error
+# expect: builtin zero division
+# expect: script hierarchy ok
+
+# A user defined hierarchy extends the real built in BaseException class. The
+# root has a different name on purpose: class names never grant exception
+# status, only the inherited class metadata does.
+class ScriptRoot(BaseException)
+  function _init(message)
+    this.message = message
+  end
+
+  function _str
+    return "script " + this.message
+  end
+end
+
+class ScriptValueError(ScriptRoot)
+end
+
+try
+  raise ScriptValueError("ValueError: custom")
+catch ScriptValueError as err
+  print(err)
+end
+
+# Built in operations keep raising the registered built in classes even when
+# script code defines its own hierarchy names.
+try
+  Number("xyz")
+catch ValueError as err
+  print("builtin value error")
+end
+
+try
+  print(1 / 0)
+catch ZeroDivisionError as err
+  print("builtin zero division")
+end
+
+print("script hierarchy ok")

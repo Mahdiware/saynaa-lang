@@ -5,6 +5,8 @@
 
 #include "saynaa_core.h"
 
+#include "saynaa_exceptions.h"
+
 #include "../builtins/saynaa_built_functions.h"
 #include "../shared/saynaa_bytecode.h"
 #include "../shared/saynaa_validate.h"
@@ -109,8 +111,7 @@ String* varToString(VM* vm, Var thiz, bool repr) {
         return NULL;
 
       if (!IS_OBJ_TYPE(ret, OBJ_STRING)) {
-        VM_SET_ERROR(vm, newString(vm, "method " LITS__str " returned "
-                                       "non-string type."));
+        vmRaiseTypeError(vm, "method " LITS__str " returned non-string type.");
         return NULL;
       }
 
@@ -297,8 +298,9 @@ static inline bool _callBinaryOpMethod(VM* vm, Var thiz, Var other,
 // Delete an attribute from an object. If [skipDelattr] is true, _delattr is skipped.
 void varDelAttrib(VM* vm, Var on, String* attrib, bool skipDelattr) {
 #define ERR_NO_ATTRIB(vm, on, attrib) \
-  VM_SET_ERROR(vm, stringFormat(vm, "'$' object has no attribute named '$'", \
-                                varTypeName(on), attrib->data))
+  vmRaiseAttributeErrorString(                                             \
+      vm, stringFormat(vm, "'$' object has no attribute named '$'",        \
+                       varTypeName(on), attrib->data))
 
   if (!IS_OBJ(on)) {
     ERR_NO_ATTRIB(vm, on, attrib);
@@ -365,8 +367,7 @@ void varDelAttrib(VM* vm, Var on, String* attrib, bool skipDelattr) {
 
 Var preConstructThis(VM* vm, Class* cls) {
 #define NO_INSTANCE(type_name) \
-  VM_SET_ERROR(vm, \
-               newString(vm, "Class '" type_name "' cannot be instanciated."))
+  vmRaiseTypeError(vm, "Class '" type_name "' cannot be instanciated.")
 
   switch (cls->class_of) {
     case vOBJECT:
@@ -570,26 +571,27 @@ Var getMethod(VM* vm, Var thiz, String* name, bool* is_method) {
 Closure* getSuperMethod(VM* vm, Var thiz, String* name) {
   Class* super = getClass(vm, thiz)->super_class;
   if (super == NULL) {
-    VM_SET_ERROR(vm, stringFormat(vm, "'$' object has no parent class.", varTypeName(thiz)));
+    vmRaiseAttributeErrorString(
+      vm, stringFormat(vm, "'$' object has no parent class.", varTypeName(thiz)));
     return NULL;
   };
 
   Closure* method = clsGetMethod(vm, super, name);
   if (method == NULL) {
-    VM_SET_ERROR(vm, stringFormat(vm, "'@' class has no method named '@'.",
-                                  super->name, name));
+    vmRaiseAttributeErrorString(vm, stringFormat(vm, "'@' class has no method named '@'.",
+                                                  super->name, name));
   }
   return method;
 }
 
 #define UNSUPPORTED_UNARY_OP(op) \
-  VM_SET_ERROR(vm, stringFormat(vm, \
+  vmRaiseTypeErrorString(vm, stringFormat(vm, \
                                 "Unsupported operand ($) for " \
                                 "unary operator " op ".", \
                                 varTypeName(v)))
 
 #define UNSUPPORTED_BINARY_OP(op) \
-  VM_SET_ERROR(vm, stringFormat(vm, \
+  vmRaiseTypeErrorString(vm, stringFormat(vm, \
                                 "Unsupported operand types for " \
                                 "operator '" op "' $ and $", \
                                 varTypeName(v1), varTypeName(v2)))
@@ -737,7 +739,7 @@ Var varModulo(VM* vm, Var v1, Var v2, bool inplace) {
   if (isNumeric(v1, &n1)) {
     if (validateNumeric(vm, v2, &n2, RIGHT_OPERAND)) {
       if (n2 == 0) {
-        VM_SET_ERROR(vm, newString(vm, "Division by zero."));
+        vmRaiseBuiltinError(vm, vZeroDivisionError, "Division by zero.");
         return VAR_NULL;
       }
       return VAR_NUM(fmod(n1, n2));
@@ -793,11 +795,11 @@ Var varMultiply(VM* vm, Var v1, Var v2, bool inplace) {
         return VAR_OBJ(newString(vm, ""));
 
       if ((uint64_t) left->length * (uint64_t) right > UINT32_MAX) {
-        VM_SET_ERROR(vm, newString(vm, "String repetition result too large."));
+        vmRaiseOverflowError(vm, "String repetition result too large.");
         return VAR_NULL;
       }
 
-      String* str = newStringLength(vm, "", left->length * (uint32_t) right);
+      String* str = newStringUninitialized(vm, left->length * (uint32_t) right);
       char* buff = str->data;
       for (int i = 0; i < (int) right; i++) {
         memcpy(buff, left->data, left->length);
@@ -807,9 +809,7 @@ Var varMultiply(VM* vm, Var v1, Var v2, bool inplace) {
       str->hash = utilHashString(str->data);
       return VAR_OBJ(str);
     } else {
-      VM_SET_ERROR(
-          vm, stringFormat(
-                  vm, "can't multiply sequence by non-int of type 'float'"));
+      vmRaiseTypeError(vm, "can't multiply sequence by non-int of type 'float'");
       return VAR_NULL;
     }
   }
@@ -823,7 +823,7 @@ Var varDivide(VM* vm, Var v1, Var v2, bool inplace) {
   if (isNumeric(v1, &n1)) {
     if (validateNumeric(vm, v2, &n2, RIGHT_OPERAND)) {
       if (n2 == 0) {
-        VM_SET_ERROR(vm, newString(vm, "Division by zero."));
+        vmRaiseBuiltinError(vm, vZeroDivisionError, "Division by zero.");
         return VAR_NULL;
       }
       return VAR_NUM(n1 / n2);
@@ -936,7 +936,9 @@ Var varOpRange(VM* vm, Var v1, Var v2) {
 
 bool varContains(VM* vm, Var elem, Var container) {
   if (!IS_OBJ(container)) {
-    VM_SET_ERROR(vm, stringFormat(vm, "'$' is not iterable.", varTypeName(container)));
+    vmRaiseBuiltinErrorString(
+        vm, vTypeError, stringFormat(vm, "'$' is not iterable.", varTypeName(container)));
+    return false;
   }
   Object* obj = AS_OBJ(container);
 
@@ -944,7 +946,7 @@ bool varContains(VM* vm, Var elem, Var container) {
     case OBJ_STRING:
       {
         if (!IS_OBJ_TYPE(elem, OBJ_STRING)) {
-          VM_SET_ERROR(vm, stringFormat(vm, "Expected a string operand."));
+          vmRaiseTypeError(vm, "Expected a string operand.");
           return false;
         }
 
@@ -988,14 +990,15 @@ bool varContains(VM* vm, Var elem, Var container) {
 #undef v1
 #undef v2
 
-  VM_SET_ERROR(vm, stringFormat(vm, "Argument of type $ is not iterable.",
-                                varTypeName(container)));
+  vmRaiseBuiltinErrorString(vm, vTypeError,
+                            stringFormat(vm, "Argument of type $ is not iterable.",
+                                         varTypeName(container)));
   return VAR_NULL;
 }
 
 bool varIsType(VM* vm, Var inst, Var type) {
   if (!IS_OBJ_TYPE(type, OBJ_CLASS)) {
-    VM_SET_ERROR(vm, newString(vm, "Right operand must be a class."));
+    vmRaiseTypeError(vm, "Right operand must be a class.");
     return false;
   }
 
@@ -1115,8 +1118,9 @@ static bool _lookupAndBindMethod(VM* vm, Var instance, String* name, Var* out) {
 
 Var varGetAttrib(VM* vm, Var on, String* attrib, bool skipGetter, bool callable) {
 #define ERR_NO_ATTRIB(vm, on, attrib) \
-  VM_SET_ERROR(vm, stringFormat(vm, "'$' object has no attribute named '$'.", \
-                                varTypeName(on), attrib->data))
+  vmRaiseAttributeErrorString(                                              \
+      vm, stringFormat(vm, "'$' object has no attribute named '$'.",        \
+                       varTypeName(on), attrib->data))
 
   if (attrib->hash == CHECK_HASH("_class", 0xa2d93eae)) {
     return VAR_OBJ(getClass(vm, on));
@@ -1423,8 +1427,9 @@ Var varGetAttrib(VM* vm, Var on, String* attrib, bool skipGetter, bool callable)
 void varSetAttrib(VM* vm, Var on, String* attrib, Var value, bool skipSetter) {
 // Set error for accessing non-existed attribute.
 #define ERR_NO_ATTRIB(vm, on, attrib) \
-  VM_SET_ERROR(vm, stringFormat(vm, "'$' object has no mutable attribute named '$'", \
-                                varTypeName(on), attrib->data))
+  vmRaiseAttributeErrorString(                                                  \
+      vm, stringFormat(vm, "'$' object has no mutable attribute named '$'",     \
+                       varTypeName(on), attrib->data))
 
   if (!IS_OBJ(on)) {
     ERR_NO_ATTRIB(vm, on, attrib);
@@ -1503,7 +1508,7 @@ void varSetAttrib(VM* vm, Var on, String* attrib, Var value, bool skipSetter) {
 static bool _normalizeSliceRange(VM* vm, Range* range, uint32_t count,
                                  int32_t* start, int32_t* length, bool* reversed) {
   if ((floor(range->from) != range->from) || (floor(range->to) != range->to)) {
-    VM_SET_ERROR(vm, newString(vm, "Expected a whole number."));
+    vmRaiseTypeError(vm, "Expected a whole number.");
     return false;
   }
 
@@ -1552,7 +1557,7 @@ static String* _sliceString(VM* vm, String* str, Range* range) {
   int char_length = utf8_length(str->data);
 
   if (char_length < 0) {
-    VM_SET_ERROR(vm, newString(vm, "Invalid UTF-8 string."));
+    vmRaiseValueError(vm, "Invalid UTF-8 string.");
     return NULL;
   }
 
@@ -1563,7 +1568,7 @@ static String* _sliceString(VM* vm, String* str, Range* range) {
   String* slice = utf8_slice(vm, str->data, start, length, reversed);
 
   if (slice == NULL) {
-    VM_SET_ERROR(vm, newString(vm, "Invalid UTF-8 string."));
+    vmRaiseValueError(vm, "Invalid UTF-8 string.");
     return NULL;
   }
 
@@ -1593,7 +1598,8 @@ static List* _sliceList(VM* vm, List* list, Range* range) {
 
 Var varGetSubscript(VM* vm, Var on, Var key) {
   if (!IS_OBJ(on)) {
-    VM_SET_ERROR(vm, stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
+    vmRaiseBuiltinErrorString(vm, vTypeError,
+                            stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
     return VAR_NULL;
   }
 
@@ -1615,7 +1621,7 @@ Var varGetSubscript(VM* vm, Var on, Var key) {
 
           // Bounds check against Unicode characters.
           if (index < 0 || index >= (int64_t) char_length) {
-            VM_SET_ERROR(vm, newString(vm, "String index out of bound."));
+            vmRaiseBuiltinError(vm, vIndexError, "String index out of bound.");
             return VAR_NULL;
           }
 
@@ -1624,14 +1630,14 @@ Var varGetSubscript(VM* vm, Var on, Var key) {
           int byte_index = utf8_charAt(str->data, (size_t) index, &value);
 
           if (byte_index < 0) {
-            VM_SET_ERROR(vm, newString(vm, "Invalid UTF-8 string."));
+            vmRaiseValueError(vm, "Invalid UTF-8 string.");
             return VAR_NULL;
           }
 
           int byte_count = utf8_encodeBytesCount(value);
 
           if (byte_count <= 0) {
-            VM_SET_ERROR(vm, newString(vm, "Invalid Unicode code point."));
+            vmRaiseValueError(vm, "Invalid Unicode code point.");
             return VAR_NULL;
           }
 
@@ -1661,7 +1667,7 @@ Var varGetSubscript(VM* vm, Var on, Var key) {
           if (index < 0)
             index = elems->count + index;
           if (index >= elems->count || index < 0) {
-            VM_SET_ERROR(vm, newString(vm, "List index out of bound."));
+            vmRaiseBuiltinError(vm, vIndexError, "List index out of bound.");
             return VAR_NULL;
           }
           return elems->data[index];
@@ -1681,11 +1687,12 @@ Var varGetSubscript(VM* vm, Var on, Var key) {
         Var value = mapGet((Map*) obj, key);
         if (IS_UNDEF(value)) {
           if (IS_OBJ(key) && !isObjectHashable(AS_OBJ(key)->type)) {
-            VM_SET_ERROR(vm, stringFormat(vm, "Unhashable key '$'.", varTypeName(key)));
+            vmRaiseTypeErrorString(vm, stringFormat(vm, "Unhashable key '$'.",
+                                             varTypeName(key)));
           } else {
             String* key_repr = varToString(vm, key, true);
             vmPushTempRef(vm, &key_repr->_super); // key_repr.
-            VM_SET_ERROR(vm, stringFormat(vm, "Key '@' not exists", key_repr));
+            vmRaiseKeyErrorString(vm, stringFormat(vm, "Key '@' not exists", key_repr));
             vmPopTempRef(vm); // key_repr.
           }
           return VAR_NULL;
@@ -1711,13 +1718,15 @@ Var varGetSubscript(VM* vm, Var on, Var key) {
       break;
   }
 
-  VM_SET_ERROR(vm, stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
+  vmRaiseBuiltinErrorString(vm, vTypeError,
+                            stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
   return VAR_NULL;
 }
 
 void varsetSubscript(VM* vm, Var on, Var key, Var value) {
   if (!IS_OBJ(on)) {
-    VM_SET_ERROR(vm, stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
+    vmRaiseBuiltinErrorString(vm, vTypeError,
+                            stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
     return;
   }
 
@@ -1736,14 +1745,14 @@ void varsetSubscript(VM* vm, Var on, Var key, Var value) {
           if (index < 0)
             index = str->length + index;
           if (index >= str->length || index < 0) {
-            VM_SET_ERROR(vm, newString(vm, "String index out of bound."));
+            vmRaiseBuiltinError(vm, vIndexError, "String index out of bound.");
             return;
           }
         }
 
         if (!IS_OBJ(value)) {
-          VM_SET_ERROR(vm, stringFormat(vm, "String subscript type $ is not allowed.",
-                                        varTypeName(value)));
+          vmRaiseTypeErrorString(vm, stringFormat(vm, "String subscript type $ is not allowed.",
+                                             varTypeName(value)));
           return;
         }
 
@@ -1771,7 +1780,7 @@ void varsetSubscript(VM* vm, Var on, Var key, Var value) {
         if (index < 0)
           index = elems->count + index;
         if (index < 0) {
-          VM_SET_ERROR(vm, newString(vm, "List index out of bound."));
+          vmRaiseBuiltinError(vm, vIndexError, "List index out of bound.");
           return;
         }
 
@@ -1787,7 +1796,8 @@ void varsetSubscript(VM* vm, Var on, Var key, Var value) {
     case OBJ_MAP:
       {
         if (IS_OBJ(key) && !isObjectHashable(AS_OBJ(key)->type)) {
-          VM_SET_ERROR(vm, stringFormat(vm, "$ type is not hashable.", varTypeName(key)));
+          vmRaiseTypeErrorString(vm, stringFormat(vm, "$ type is not hashable.",
+                                             varTypeName(key)));
         } else {
           mapSet(vm, (Map*) obj, key, value);
         }
@@ -1819,7 +1829,8 @@ void varsetSubscript(VM* vm, Var on, Var key, Var value) {
       break;
   }
 
-  VM_SET_ERROR(vm, stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
+  vmRaiseBuiltinErrorString(vm, vTypeError,
+                            stringFormat(vm, "$ type is not subscriptable.", varTypeName(on)));
   return;
 }
 
@@ -1922,7 +1933,8 @@ bool varIterate(VM* vm, Var seq, Var* iterator, Var* value) {
 
     default:
     _default:
-      VM_SET_ERROR(vm, stringFormat(vm, "$ is not iterable.", varTypeName(seq)));
+      vmRaiseBuiltinErrorString(
+          vm, vTypeError, stringFormat(vm, "$ is not iterable.", varTypeName(seq)));
   }
   return false;
 }

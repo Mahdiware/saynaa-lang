@@ -48,7 +48,7 @@ bool isInteger(Var var, int64_t* value) {
 bool validateNumeric(VM* vm, Var var, double* value, const char* name) {
   if (isNumeric(var, value))
     return true;
-  VM_SET_ERROR(vm, stringFormat(vm, "$ must be a numeric value.", name));
+  vmRaiseTypeErrorString(vm, stringFormat(vm, "$ must be a numeric value.", name));
   return false;
 }
 
@@ -56,7 +56,7 @@ bool validateNumeric(VM* vm, Var var, double* value, const char* name) {
 bool validateInteger(VM* vm, Var var, int64_t* value, const char* name) {
   if (isInteger(var, value))
     return true;
-  VM_SET_ERROR(vm, stringFormat(vm, "$ must be a Number.", name));
+  vmRaiseTypeErrorString(vm, stringFormat(vm, "$ must be a Number.", name));
   return false;
 }
 
@@ -64,7 +64,7 @@ bool validateInteger(VM* vm, Var var, int64_t* value, const char* name) {
 // limited to a 32-bit unsigned integer.
 bool validateIndex(VM* vm, int64_t index, uint32_t size, const char* container) {
   if (index < 0 || size <= index) {
-    VM_SET_ERROR(vm, stringFormat(vm, "$ index out of bound.", container));
+    vmRaiseIndexErrorString(vm, stringFormat(vm, "$ index out of bound.", container));
     return false;
   }
   return true;
@@ -73,7 +73,7 @@ bool validateIndex(VM* vm, int64_t index, uint32_t size, const char* container) 
 // Check if the [condition] is true. If not, sets an error and returns false.
 bool validateCond(VM* vm, bool condition, const char* err) {
   if (!condition) {
-    VM_SET_ERROR(vm, newString(vm, err));
+    vmRaiseRuntimeError(vm, err);
     return false;
   }
   return true;

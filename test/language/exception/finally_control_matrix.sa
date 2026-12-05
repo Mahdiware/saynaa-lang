@@ -1,0 +1,242 @@
+# Control-flow / finally interaction matrix.
+# Each case uses uniquely tagged output so a duplicated or skipped finally is
+# visible. See util/test.py for the expectation format.
+#
+# expect: 1-cleanup
+# expect: 1-after-loop
+# expect: 1-done
+# expect: 2-cleanup
+# expect: 2-after-loop
+# expect: 2-done
+# expect: 3-cleanup
+# expect: 3-done
+# expect: 4-cleanup
+# expect: 4-done
+# expect: 5-cleanup
+# expect: 5-after-loop
+# expect: 5-done
+# expect: 6-inner-cleanup
+# expect: 6-outer-cleanup
+# expect: 6-done
+# expect: 7-caught 7-boom
+# expect: 7-cleanup
+# expect: 7-done
+# expect: 8-cleanup
+# expect: 8-ret
+# expect: 9-cleanup
+# expect: 9-ret
+# expect: 10-inner-cleanup
+# expect: 10-outer-cleanup
+# expect: 10-after-loop
+# expect: 10-done
+# expect: 11-return-caught 11-return-boom
+# expect: 11-return-outer-cleanup
+# expect: 11-return-done
+# expect: 11-break-caught 11-break-boom
+# expect: 11-break-done
+# expect: 12-break-cleanup
+# expect: 12-break-caught 12-break-boom
+# expect: 12-break-done
+# expect: 12-continue-inner-cleanup
+# expect: 12-continue-outer-cleanup
+# expect: 12-continue-caught 12-continue-boom
+# expect: 12-continue-done
+# expect: 12-nested-inner-caught 12-nested-old
+# expect: 12-nested-inner-finally
+# expect: 12-nested-outer-caught 12-nested-new
+# expect: 12-nested-outer-finally
+# expect: 12-nested-done
+
+# 1. break in a loop inside a try body: target is inside the try region.
+try
+  for i in 1..3
+    break
+  end
+  print("1-after-loop")
+finally
+  print("1-cleanup")
+end
+print("1-done")
+
+# 2. continue in a loop inside a try body: target is inside the try region.
+try
+  for i in 1..3
+    continue
+  end
+  print("2-after-loop")
+finally
+  print("2-cleanup")
+end
+print("2-done")
+
+# 3. break with a finally block: target leaves the try region.
+for i in 1..3
+  try
+    break
+  finally
+    print("3-cleanup")
+  end
+end
+print("3-done")
+
+# 4. continue with a finally block: target leaves the try region.
+for i in 1..2
+  try
+    continue
+  finally
+    print("4-cleanup")
+  end
+end
+print("4-done")
+
+# 5. nested loops inside a try body; the inner completion resumes inside try.
+try
+  for i in 1..3
+    for j in 1..3
+      break
+    end
+    break
+  end
+  print("5-after-loop")
+finally
+  print("5-cleanup")
+end
+print("5-done")
+
+# 6. nested try blocks inside a loop; one break exits both try regions.
+for i in 1..2
+  try
+    try
+      break
+    finally
+      print("6-inner-cleanup")
+    end
+  finally
+    print("6-outer-cleanup")
+  end
+end
+print("6-done")
+
+# 7. catch and finally together.
+try
+  raise ValueError("7-boom")
+catch ValueError as e
+  print("7-caught ${e}")
+finally
+  print("7-cleanup")
+end
+print("7-done")
+
+# 8. return inside a try body.
+function f8()
+  try
+    return "8-ret"
+  finally
+    print("8-cleanup")
+  end
+end
+print(f8())
+
+# 9. return inside a catch body.
+function f9()
+  try
+    raise ValueError("x")
+  catch ValueError as e
+    return "9-ret"
+  finally
+    print("9-cleanup")
+  end
+end
+print(f9())
+
+# 10. break/continue inside nested try/finally blocks.
+try
+  for i in 1..2
+    try
+      continue
+    finally
+      print("10-inner-cleanup")
+    end
+  end
+  print("10-after-loop")
+finally
+  print("10-outer-cleanup")
+end
+print("10-done")
+
+# 11a. an exception raised in finally supersedes a pending return.
+try
+  try
+    return 1
+  finally
+    raise RuntimeError("11-return-boom")
+  end
+catch RuntimeError as e
+  print("11-return-caught ${e}")
+finally
+  print("11-return-outer-cleanup")
+end
+print("11-return-done")
+
+# 11b. an exception raised in finally supersedes a pending break.
+try
+  for i in 1..2
+    try
+      break
+    finally
+      raise ValueError("11-break-boom")
+    end
+  end
+catch ValueError as e
+  print("11-break-caught ${e}")
+end
+print("11-break-done")
+
+# 12a. REGRESSION: a break resumes a target inside the try body, then an
+# exception is raised there. The catch handler must not re-enter the finally
+# block that already completed for the break.
+try
+  for i in 1..3
+    break
+  end
+  raise ValueError("12-break-boom")
+catch ValueError as e
+  print("12-break-caught ${e}")
+finally
+  print("12-break-cleanup")
+end
+print("12-break-done")
+
+# 12b. Same regression for continue, with a nested try/finally.
+try
+  for i in 1..2
+    try
+      continue
+    finally
+      print("12-continue-inner-cleanup")
+    end
+  end
+  raise ValueError("12-continue-boom")
+catch ValueError as e
+  print("12-continue-caught ${e}")
+finally
+  print("12-continue-outer-cleanup")
+end
+print("12-continue-done")
+
+# 12c. Nested handlers preserve exception identity through finally.
+try
+  try
+    raise ValueError("12-nested-old")
+  catch ValueError as e
+    print("12-nested-inner-caught ${e}")
+  finally
+    print("12-nested-inner-finally")
+  end
+  raise TypeError("12-nested-new")
+catch TypeError as e
+  print("12-nested-outer-caught ${e}")
+finally
+  print("12-nested-outer-finally")
+end
+print("12-nested-done")

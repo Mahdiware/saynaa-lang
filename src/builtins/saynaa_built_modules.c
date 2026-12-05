@@ -59,14 +59,13 @@ saynaa_function(stdLangDisas, "lang.disas([fn:Closure]) -> String",
                 "If omitted, disassembles the current module main body.") {
   int argc = ARGC;
   if (argc > 1) {
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   Function* fn = NULL;
   if (argc == 0) {
     if (vm->fiber == NULL || vm->fiber->frame_count == 0) {
-      RET_ERR(
-          newString(vm, "Cannot disassemble without an active call frame."));
+      RET_RUNTIME_ERROR("Cannot disassemble without an active call frame.");
     }
 
     CallFrame* frame = &vm->fiber->frames[vm->fiber->frame_count - 1];
