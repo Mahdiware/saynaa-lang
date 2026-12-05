@@ -1440,7 +1440,7 @@ void varSetAttrib(VM* vm, Var on, String* attrib, Var value, bool skipSetter) {
   switch (obj->type) {
     case OBJ_MODULE:
       {
-        moduleSetGlobal(vm, (Module*) obj, attrib->data, attrib->length, value);
+        moduleSetGlobalByName(vm, (Module*) obj, attrib, value);
       }
       return;
 

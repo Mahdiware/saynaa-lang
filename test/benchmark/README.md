@@ -2,6 +2,50 @@
 
 This directory contains phase-oriented benchmarks for Saynaa.
 
+## Cross-language investigation
+
+`cross_language.py` retains the original 14 cross-language workloads and adds
+focused local/global read and write cases, global access from functions and
+closures, shadowing, dynamic global creation, and module-level access. It also
+covers arithmetic, loops, calls, collections, strings, branches, allocation/GC,
+sorting, math, imports, and startup. Each generated script checks its expected
+result. The runner reports VM/body time separately from process wall time and
+records per-process CPU time and peak RSS via POSIX `wait4`.
+
+Build Saynaa in release mode, then run:
+
+```bash
+make MODE=RELEASE
+python3 test/benchmark/cross_language.py --warmup 2 --iterations 7
+```
+
+Lua and Python versions are captured in the JSON output. To compare computed
+goto with the C-switch dispatch build, build it into a separate object
+directory and pass the binary:
+
+```bash
+make MODE=RELEASE COMPUTED_GOTO=disable \
+  NAME=/tmp/saynaa-switch OBJ_DIR=/tmp/saynaa-switch-obj/
+python3 test/benchmark/cross_language.py \
+  --saynaa-switch /tmp/saynaa-switch --warmup 2 --iterations 7
+```
+
+To keep pre- and post-change results separate, pass explicit output paths. Run
+the first command on the baseline revision and the second on the optimized
+revision:
+
+```bash
+# On the baseline revision:
+python3 test/benchmark/cross_language.py --warmup 2 --iterations 7 \
+  --json-out docs/performance/benchmark_results_before.json
+# On the optimized revision:
+python3 test/benchmark/cross_language.py --warmup 2 --iterations 7 \
+  --json-out docs/performance/benchmark_results_after.json
+```
+
+The original investigation data in `docs/performance/benchmark_results.json`
+is preserved; use a different output path for new runs.
+
 ## Case Discovery
 
 `util/run.py` auto-discovers benchmark cases from top-level files in `tests/benchmark/phases/*.sa`.

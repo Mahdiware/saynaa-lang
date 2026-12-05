@@ -1,0 +1,2394 @@
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total
+ time   seconds   seconds    calls  ms/call  ms/call  name
+ 81.82      0.09     0.09        1    90.00   110.00  vmRunFiber
+  9.09      0.10     0.01 15000009     0.00     0.00  utilDoubleFromBits
+  9.09      0.11     0.01  5000001     0.00     0.00  varIterate
+  0.00      0.11     0.00 15000129     0.00     0.00  doubleToVar
+  0.00      0.11     0.00 15000129     0.00     0.00  utilDoubleToBits
+  0.00      0.11     0.00 15000009     0.00     0.00  varToDouble
+  0.00      0.11     0.00    11815     0.00     0.00  moduleGetStringAt
+  0.00      0.11     0.00    10275     0.00     0.00  isValuesSame
+  0.00      0.11     0.00     4283     0.00     0.00  defaultRealloc
+  0.00      0.11     0.00     4274     0.00     0.00  vmRealloc
+  0.00      0.11     0.00     1984     0.00     0.00  ObjectBufferFill
+  0.00      0.11     0.00     1984     0.00     0.00  ObjectBufferReserve
+  0.00      0.11     0.00     1984     0.00     0.00  ObjectBufferWrite
+  0.00      0.11     0.00     1984     0.00     0.00  vmPopTempRef
+  0.00      0.11     0.00     1984     0.00     0.00  vmPushTempRef
+  0.00      0.11     0.00     1675     0.00     0.00  freeObject
+  0.00      0.11     0.00     1675     0.00     0.00  varInitObject
+  0.00      0.11     0.00     1115     0.00     0.00  VarBufferFill
+  0.00      0.11     0.00     1115     0.00     0.00  VarBufferReserve
+  0.00      0.11     0.00     1112     0.00     0.00  VarBufferWrite
+  0.00      0.11     0.00     1061     0.00     0.00  vmFindInternedString
+  0.00      0.11     0.00      741     0.00     0.00  utilHashStringLength
+  0.00      0.11     0.00      590     0.00     0.00  newInternedStringLength
+  0.00      0.11     0.00      545     0.00     0.00  moduleAddString
+  0.00      0.11     0.00      471     0.00     0.00  vmInternString
+  0.00      0.11     0.00      456     0.00     0.00  UintBufferFill
+  0.00      0.11     0.00      456     0.00     0.00  UintBufferReserve
+  0.00      0.11     0.00      456     0.00     0.00  UintBufferWrite
+  0.00      0.11     0.00      379     0.00     0.00  newFunction
+  0.00      0.11     0.00      378     0.00     0.00  newClosure
+  0.00      0.11     0.00      354     0.00     0.00  moduleGetGlobalIndex
+  0.00      0.11     0.00      354     0.00     0.00  moduleSetGlobal
+  0.00      0.11     0.00      341     0.00     0.00  _mapFindStringEntry
+  0.00      0.11     0.00      242     0.00     0.00  utilPowerOf2Ceil
+  0.00      0.11     0.00      218     0.00     0.00  VarBufferClear
+  0.00      0.11     0.00      218     0.00     0.00  VarBufferInit
+  0.00      0.11     0.00      208     0.00     0.00  mapSetStringKey
+  0.00      0.11     0.00      187     0.00     0.00  moduleAddConstant
+  0.00      0.11     0.00      176     0.00     0.00  ClosureBufferFill
+  0.00      0.11     0.00      176     0.00     0.00  ClosureBufferReserve
+  0.00      0.11     0.00      176     0.00     0.00  ClosureBufferWrite
+  0.00      0.11     0.00      174     0.00     0.00  utilIsName
+  0.00      0.11     0.00      173     0.00     0.00  newMap
+  0.00      0.11     0.00      162     0.00     0.00  moduleAddFunctionInternal
+  0.00      0.11     0.00      157     0.00     0.00  ModuleAddFunction
+  0.00      0.11     0.00      152     0.00     0.00  mapGetStringKey
+  0.00      0.11     0.00      151     0.00     0.00  newStringLength
+  0.00      0.11     0.00      146     0.00     0.00  ByteBufferFill
+  0.00      0.11     0.00      146     0.00     0.00  ByteBufferReserve
+  0.00      0.11     0.00      146     0.00     0.00  ByteBufferWrite
+  0.00      0.11     0.00      130     0.00     0.00  ClassAddMethod
+  0.00      0.11     0.00      130     0.00     0.00  bindMethod
+  0.00      0.11     0.00      130     0.00     0.00  vmInvalidateInlineCaches
+  0.00      0.11     0.00      120     0.00     0.00  setAttribute
+  0.00      0.11     0.00      120     0.00     0.00  varSetAttrib
+  0.00      0.11     0.00      119     0.00     0.00  setSlotNumber
+  0.00      0.11     0.00      114     0.00     0.00  _mapFindEntry
+  0.00      0.11     0.00      114     0.00     0.00  varHashValue
+  0.00      0.11     0.00      100     0.00     0.00  lexToken
+  0.00      0.11     0.00       99     0.00     0.00  emitByte
+  0.00      0.11     0.00       82     0.00     0.00  utilIsDigit
+  0.00      0.11     0.00       75     0.00     0.00  ClosureBufferClear
+  0.00      0.11     0.00       75     0.00     0.00  ClosureBufferInit
+  0.00      0.11     0.00       75     0.00     0.00  newClass
+  0.00      0.11     0.00       67     0.00     0.00  mapSet
+  0.00      0.11     0.00       49     0.00     0.00  matchLine
+  0.00      0.11     0.00       45     0.00     0.00  _mapResize
+  0.00      0.11     0.00       38     0.00     0.00  vmEnsureStackSize
+  0.00      0.11     0.00       36     0.00     0.00  newHandle
+  0.00      0.11     0.00       36     0.00     0.00  releaseHandle
+  0.00      0.11     0.00       36     0.00     0.00  reserveSlots
+  0.00      0.11     0.00       36     0.00     0.00  setSlotHandle
+  0.00      0.11     0.00       30     0.00     0.00  isValuesEqual
+  0.00      0.11     0.00       29     0.00     0.00  UintBufferInit
+  0.00      0.11     0.00       27     0.00     0.00  UintBufferClear
+  0.00      0.11     0.00       21     0.00     0.00  initializeModule
+  0.00      0.11     0.00       21     0.00     0.00  newContext
+  0.00      0.11     0.00       21     0.00     0.00  newModule
+  0.00      0.11     0.00       21     0.00     0.00  vmRegisterModule
+  0.00      0.11     0.00       20     0.00     0.00  mapGet
+  0.00      0.11     0.00       20     0.00     0.00  newModuleInternal
+  0.00      0.11     0.00       20     0.00     0.00  vmGetModule
+  0.00      0.11     0.00       18     0.00     0.00  NewClass
+  0.00      0.11     0.00       18     0.00     0.00  NewModule
+  0.00      0.11     0.00       18     0.00     0.00  registerModule
+  0.00      0.11     0.00       16     0.00     0.00  compilerSearchName
+  0.00      0.11     0.00       16     0.00     0.00  exprName
+  0.00      0.11     0.00       16     0.00     0.00  matchAssignment
+  0.00      0.11     0.00       15     0.00     0.00  getVarTypeName
+  0.00      0.11     0.00       11     0.00     0.00  compileStatement
+  0.00      0.11     0.00       11     0.00     0.00  emitPushValue
+  0.00      0.11     0.00       11     0.00     0.00  getObjectTypeName
+  0.00      0.11     0.00       11     0.00     0.00  getVarObjType
+  0.00      0.11     0.00       10     0.00     0.00  consumeEndStatement
+  0.00      0.11     0.00        9     0.00     0.00  ap_add
+  0.00      0.11     0.00        8     0.00     0.00  ByteBufferClear
+  0.00      0.11     0.00        8     0.00     0.00  findUpvalue
+  0.00      0.11     0.00        7     0.00     0.00  compilerAddVariable
+  0.00      0.11     0.00        6     0.00     0.00  ByteBufferInit
+  0.00      0.11     0.00        6     0.00     0.00  _compileCall
+  0.00      0.11     0.00        6     0.00     0.00  compilerPopLocals
+  0.00      0.11     0.00        5     0.00     0.00  exprLiteral
+  0.00      0.11     0.00        5     0.00     0.00  mapClear
+  0.00      0.11     0.00        5     0.00     0.00  vmBuiltinExceptionIndexByName
+  0.00      0.11     0.00        4     0.00     0.00  Realloc
+  0.00      0.11     0.00        4     0.00     0.00  eatNumber
+  0.00      0.11     0.00        4     0.00     0.00  path_is_absolute
+  0.00      0.11     0.00        3     0.00     0.00  AddSearchPath
+  0.00      0.11     0.00        3     0.00     0.00  ClearImportResolveCache
+  0.00      0.11     0.00        3     0.00     0.00  compileBlockBody
+  0.00      0.11     0.00        3     0.00     0.00  compilerAddGlobalName
+  0.00      0.11     0.00        3     0.00     0.00  exprAttrib
+  0.00      0.11     0.00        3     0.00     0.00  exprCall
+  0.00      0.11     0.00        3     0.00     0.00  newList
+  0.00      0.11     0.00        2     0.00     0.00  NewConfiguration
+  0.00      0.11     0.00        2     0.00     0.00  RegisterBuiltinFn
+  0.00      0.11     0.00        2     0.00     0.00  compile
+  0.00      0.11     0.00        2     0.00     0.00  compileFunction
+  0.00      0.11     0.00        2     0.00     0.00  eatString
+  0.00      0.11     0.00        2     0.00     0.00  emitStoreValue
+  0.00      0.11     0.00        2     0.00     0.00  exprBinaryOp
+  0.00      0.11     0.00        2     0.00     0.00  moduleAddMain
+  0.00      0.11     0.00        2     0.00     0.00  moduleGetGlobalIndexByName
+  0.00      0.11     0.00        2     0.00     0.00  nanotime
+  0.00      0.11     0.00        2     0.00     0.00  newFiber
+  0.00      0.11     0.00        2     0.00     0.00  path_normalize
+  0.00      0.11     0.00        2     0.00     0.00  vmFreeTryFrames
+  0.00      0.11     0.00        2     0.00     0.00  vmInterceptControl
+  0.00      0.11     0.00        1     0.00     0.00  Arguments
+  0.00      0.11     0.00        1     0.00     0.00  FreeVM
+  0.00      0.11     0.00        1     0.00     0.00  ModuleAddSource
+  0.00      0.11     0.00        1     0.00     0.00  NewVM
+  0.00      0.11     0.00        1     0.00     0.00  ObjectBufferClear
+  0.00      0.11     0.00        1     0.00     0.00  ObjectBufferInit
+  0.00      0.11     0.00        1     0.00     0.00  RunFile
+  0.00      0.11     0.00        1     0.00   110.00  RunFileWithModule
+  0.00      0.11     0.00        1     0.00     0.00  _registerEnums
+  0.00      0.11     0.00        1     0.00     0.00  _registerSearchPaths
+  0.00      0.11     0.00        1     0.00     0.00  addScriptDirToSearchPath
+  0.00      0.11     0.00        1     0.00     0.00  ap_free
+  0.00      0.11     0.00        1     0.00     0.00  checkFileExists
+  0.00      0.11     0.00        1     0.00     0.00  cleanupLibs
+  0.00      0.11     0.00        1     0.00     0.00  cleanupModuleTerm
+  0.00      0.11     0.00        1     0.00     0.00  compileForStatement
+  0.00      0.11     0.00        1     0.00     0.00  coreAssert
+  0.00      0.11     0.00        1     0.00     0.00  emitAssignedOp
+  0.00      0.11     0.00        1     0.00     0.00  importScript
+  0.00      0.11     0.00        1     0.00     0.00  initializeBuiltinClasses
+  0.00      0.11     0.00        1     0.00     0.00  initializeBuiltinFunctions
+  0.00      0.11     0.00        1     0.00     0.00  initializeBuiltinModules
+  0.00      0.11     0.00        1     0.00     0.00  initializeCore
+  0.00      0.11     0.00        1     0.00     0.00  is_regular_file
+  0.00      0.11     0.00        1     0.00     0.00  loadScript
+  0.00      0.11     0.00        1     0.00     0.00  millitime
+  0.00      0.11     0.00        1     0.00     0.00  netInitPlatform
+  0.00      0.11     0.00        1     0.00     0.00  newCompilerOptions
+  0.00      0.11     0.00        1     0.00     0.00  newNativeClosure
+  0.00      0.11     0.00        1     0.00     0.00  newRange
+  0.00      0.11     0.00        1     0.00     0.00  osGetExeFilePath
+  0.00      0.11     0.00        1     0.00     0.00  patchJump
+  0.00      0.11     0.00        1     0.00     0.00  path_dirname
+  0.00      0.11     0.00        1     0.00     0.00  path_get_absolute
+  0.00      0.11     0.00        1     0.00     0.00  path_is_file
+  0.00      0.11     0.00        1     0.00     0.00  path_join
+  0.00      0.11     0.00        1     0.00     0.00  path_separator
+  0.00      0.11     0.00        1     0.00     0.00  read_u64_le
+  0.00      0.11     0.00        1     0.00     0.00  registerLibs
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleAsyncio
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleCompile
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleDebug
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleDns
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleDummy
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleHttp
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleIO
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleJson
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleMath
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleOS
+  0.00      0.11     0.00        1     0.00     0.00  registerModulePath
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleRegex
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleSocket
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleSsl
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleTerm
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleTime
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleTypes
+  0.00      0.11     0.00        1     0.00     0.00  registerModuleZip
+  0.00      0.11     0.00        1     0.00     0.00  register_builtins
+  0.00      0.11     0.00        1     0.00     0.00  resolvePath
+  0.00      0.11     0.00        1     0.00     0.00  saynaa_bytecode_decode_header
+  0.00      0.11     0.00        1     0.00     0.00  saynaa_bytecode_validate_header
+  0.00      0.11     0.00        1     0.00     0.00  setSlotBool
+  0.00      0.11     0.00        1     0.00     0.00  toBool
+  0.00      0.11     0.00        1     0.00     0.00  utilIsAtTy
+  0.00      0.11     0.00        1     0.00     0.00  utilResolvePath
+  0.00      0.11     0.00        1     0.00     0.00  varOpRange
+  0.00      0.11     0.00        1     0.00     0.00  vmPrepareFiber
+  0.00      0.11     0.00        1     0.00     0.00  vmResetExecutionStatus
+
+ %         the percentage of the total running time of the
+time       program used by this function.
+
+cumulative a running sum of the number of seconds accounted
+ seconds   for by this function and those listed above it.
+
+ self      the number of seconds accounted for by this
+seconds    function alone.  This is the major sort for this
+           listing.
+
+calls      the number of times this function was invoked, if
+           this function is profiled, else blank.
+
+ self      the average number of milliseconds spent in this
+ms/call    function per call, if this function is profiled,
+	   else blank.
+
+ total     the average number of milliseconds spent in this
+ms/call    function and its descendents per call, if this
+	   function is profiled, else blank.
+
+name       the name of the function.  This is the minor sort
+           for this listing. The index shows the location of
+	   the function in the gprof listing. If the index is
+	   in parenthesis it shows where it would appear in
+	   the gprof listing if it were to be printed.
+
+Copyright (C) 2012-2024 Free Software Foundation, Inc.
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.
+
+		     Call graph (explanation follows)
+
+
+granularity: each sample hit covers 4 byte(s) for 9.09% of 0.11 seconds
+
+index % time    self  children    called     name
+                                                 <spontaneous>
+[1]    100.0    0.00    0.11                 main [1]
+                0.00    0.11       1/1           RunFileWithModule [2]
+                0.00    0.00       1/1           NewVM [13]
+                0.00    0.00       9/9           ap_add [106]
+                0.00    0.00       1/2           NewConfiguration [123]
+                0.00    0.00       1/1           utilIsAtTy [190]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/1           FreeVM [136]
+                0.00    0.00       1/1           ap_free [142]
+                0.00    0.00       1/1           addScriptDirToSearchPath [141]
+                0.00    0.00       1/1           RunFile [140]
+-----------------------------------------------
+                0.00    0.11       1/1           main [1]
+[2]    100.0    0.00    0.11       1         RunFileWithModule [2]
+                0.09    0.02       1/1           vmRunFiber [3]
+                0.00    0.00       1/1           importScript [14]
+                0.00    0.00       3/1984        ObjectBufferFill [28]
+                0.00    0.00       3/1984        ObjectBufferWrite [30]
+                0.00    0.00       3/1984        vmPushTempRef [32]
+                0.00    0.00       3/1984        vmPopTempRef [31]
+                0.00    0.00       2/2           nanotime [130]
+                0.00    0.00       1/1           vmResetExecutionStatus [193]
+                0.00    0.00       1/1           resolvePath [185]
+                0.00    0.00       1/2           newFiber [131]
+                0.00    0.00       1/1           vmPrepareFiber [192]
+                0.00    0.00       1/1           millitime [154]
+                0.00    0.00       1/21          newContext [90]
+                0.00    0.00       1/21          newModule [91]
+                0.00    0.00       1/151         newStringLength [63]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4           Realloc [114]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+-----------------------------------------------
+                0.09    0.02       1/1           RunFileWithModule [2]
+[3]    100.0    0.09    0.02       1         vmRunFiber [3]
+                0.01    0.00 5000001/5000001     varIterate [4]
+                0.01    0.00 10000002/15000009     utilDoubleFromBits [5]
+                0.00    0.00       1/1           varOpRange [17]
+                0.00    0.00 10000002/15000009     varToDouble [23]
+                0.00    0.00 5000003/15000129     utilDoubleToBits [22]
+                0.00    0.00 5000003/15000129     doubleToVar [21]
+                0.00    0.00       4/11815       moduleGetStringAt [24]
+                0.00    0.00       2/354         moduleSetGlobal [49]
+                0.00    0.00       2/2           moduleGetGlobalIndexByName [129]
+                0.00    0.00       2/2           vmInterceptControl [134]
+                0.00    0.00       1/378         newClosure [47]
+                0.00    0.00       1/1984        ObjectBufferFill [28]
+                0.00    0.00       1/1984        ObjectBufferWrite [30]
+                0.00    0.00       1/1984        vmPushTempRef [32]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+                0.00    0.00       1/1           coreAssert [146]
+                0.00    0.00       1/38          vmEnsureStackSize [81]
+-----------------------------------------------
+                0.01    0.00 5000001/5000001     vmRunFiber [3]
+[4]     12.1    0.01    0.00 5000001         varIterate [4]
+                0.00    0.00 5000001/15000009     utilDoubleFromBits [5]
+                0.00    0.00 10000001/15000129     utilDoubleToBits [22]
+                0.00    0.00 10000001/15000129     doubleToVar [21]
+                0.00    0.00 5000001/15000009     varToDouble [23]
+-----------------------------------------------
+                0.00    0.00       2/15000009     varOpRange [17]
+                0.00    0.00       4/15000009     exprLiteral [9]
+                0.00    0.00 5000001/15000009     varIterate [4]
+                0.01    0.00 10000002/15000009     vmRunFiber [3]
+[5]      9.1    0.01    0.00 15000009         utilDoubleFromBits [5]
+-----------------------------------------------
+                0.00    0.00       1/2           registerModuleIO [16]
+                0.00    0.00       1/2           importScript [14]
+[6]      0.0    0.00    0.00       2         compile [6]
+                0.00    0.00       2/2           compileFunction [10]
+                0.00    0.00       8/82          lexToken <cycle 1> [8]
+                0.00    0.00       2/11          compileStatement [18]
+                0.00    0.00       6/82          matchLine <cycle 1> [80]
+                0.00    0.00       4/99          emitByte [74]
+                0.00    0.00       2/29          UintBufferInit [87]
+                0.00    0.00       2/8           ByteBufferClear [107]
+                0.00    0.00       2/27          UintBufferClear [88]
+                0.00    0.00       2/354         moduleSetGlobal [49]
+                0.00    0.00       2/2           moduleAddMain [128]
+-----------------------------------------------
+[7]      0.0    0.00    0.00      82+110     <cycle 1 as a whole> [7]
+                0.00    0.00     100+8           lexToken <cycle 1> [8]
+                0.00    0.00      49             matchLine <cycle 1> [80]
+                0.00    0.00      16             exprName <cycle 1> [100]
+                0.00    0.00      16             matchAssignment <cycle 1> [101]
+                0.00    0.00       6             _compileCall <cycle 1> [767]
+                0.00    0.00       3             exprAttrib <cycle 1> [120]
+                0.00    0.00       2             exprBinaryOp <cycle 1> [127]
+-----------------------------------------------
+                                   8             lexToken <cycle 1> [8]
+                                   4             exprBinaryOp <cycle 1> [127]
+                                   5             matchAssignment <cycle 1> [101]
+                                   6             exprAttrib <cycle 1> [120]
+                                  10             exprName <cycle 1> [100]
+                                  13             _compileCall <cycle 1> [767]
+                                  16             matchLine <cycle 1> [80]
+                0.00    0.00       5/82          compileForStatement <cycle 2> [20]
+                0.00    0.00       8/82          compile [6]
+                0.00    0.00      10/82          compileFunction [10]
+                0.00    0.00      23/82          compileStatement [18]
+[8]      0.0    0.00    0.00     100+8       lexToken <cycle 1> [8]
+                0.00    0.00       5/5           exprLiteral [9]
+                0.00    0.00     174/174         utilIsName [58]
+                0.00    0.00      71/82          utilIsDigit [75]
+                0.00    0.00       3/3           exprCall [121]
+                0.00    0.00       2/99          emitByte [74]
+                                  16             exprName <cycle 1> [100]
+                                   3             _compileCall <cycle 1> [767]
+                                   3             exprAttrib <cycle 1> [120]
+                                   2             exprBinaryOp <cycle 1> [127]
+                                   8             lexToken <cycle 1> [8]
+-----------------------------------------------
+                0.00    0.00       5/5           lexToken <cycle 1> [8]
+[9]      0.0    0.00    0.00       5         exprLiteral [9]
+                0.00    0.00       4/15000009     utilDoubleFromBits [5]
+                0.00    0.00       7/99          emitByte [74]
+                0.00    0.00       4/15000009     varToDouble [23]
+                0.00    0.00       2/187         moduleAddConstant [54]
+-----------------------------------------------
+                0.00    0.00       2/2           compile [6]
+[10]     0.0    0.00    0.00       2         compileFunction [10]
+                0.00    0.00       2/2           compileBlockBody <cycle 2> [12]
+                0.00    0.00      10/82          lexToken <cycle 1> [8]
+                0.00    0.00       4/82          matchLine <cycle 1> [80]
+                0.00    0.00      18/99          emitByte [74]
+                0.00    0.00       2/379         newFunction [46]
+                0.00    0.00       2/6           compilerPopLocals [111]
+                0.00    0.00       2/4283        defaultRealloc [26]
+                0.00    0.00       2/4274        vmRealloc [27]
+                0.00    0.00       2/3           compilerAddGlobalName [119]
+                0.00    0.00       1/7           compilerAddVariable [109]
+                0.00    0.00       1/2           eatString [125]
+                0.00    0.00       1/187         moduleAddConstant [54]
+                0.00    0.00       1/11815       moduleGetStringAt [24]
+-----------------------------------------------
+[11]     0.0    0.00    0.00       2+2       <cycle 2 as a whole> [11]
+                0.00    0.00       3             compileBlockBody <cycle 2> [12]
+                0.00    0.00       1             compileForStatement <cycle 2> [20]
+-----------------------------------------------
+                                   1             compileForStatement <cycle 2> [20]
+                0.00    0.00       2/2           compileFunction [10]
+[12]     0.0    0.00    0.00       3         compileBlockBody <cycle 2> [12]
+                0.00    0.00       9/11          compileStatement [18]
+                0.00    0.00      13/82          matchLine <cycle 1> [80]
+                0.00    0.00       3/6           compilerPopLocals [111]
+                                   1             compileForStatement <cycle 2> [20]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[13]     0.0    0.00    0.00       1         NewVM [13]
+                0.00    0.00       1/1           registerLibs [15]
+                0.00    0.00       4/4283        defaultRealloc [26]
+                0.00    0.00       2/173         newMap [59]
+                0.00    0.00       2/3           newList [122]
+                0.00    0.00       1/2           NewConfiguration [123]
+                0.00    0.00       1/1           ObjectBufferInit [139]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+                0.00    0.00       1/1           registerModuleDns [170]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+                0.00    0.00       1/1           initializeBuiltinClasses [148]
+                0.00    0.00       1/1           register_builtins [184]
+                0.00    0.00       1/1           initializeCore [151]
+-----------------------------------------------
+                0.00    0.00       1/1           RunFileWithModule [2]
+[14]     0.0    0.00    0.00       1         importScript [14]
+                0.00    0.00       1/2           compile [6]
+                0.00    0.00       1/1           loadScript [153]
+                0.00    0.00       1/1           newCompilerOptions [156]
+                0.00    0.00       1/354         moduleSetGlobal [49]
+                0.00    0.00       1/21          initializeModule [89]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4           Realloc [114]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[15]     0.0    0.00    0.00       1         registerLibs [15]
+                0.00    0.00       1/1           registerModuleIO [16]
+                0.00    0.00      17/4283        defaultRealloc [26]
+                0.00    0.00      17/4274        vmRealloc [27]
+                0.00    0.00      17/36          releaseHandle [83]
+                0.00    0.00       1/1           netInitPlatform [155]
+                0.00    0.00       1/1           registerModuleTypes [182]
+                0.00    0.00       1/1           registerModuleMath [174]
+                0.00    0.00       1/1           registerModuleTime [181]
+                0.00    0.00       1/1           registerModuleOS [175]
+                0.00    0.00       1/1           registerModulePath [176]
+                0.00    0.00       1/1           registerModuleDummy [171]
+                0.00    0.00       1/1           registerModuleJson [173]
+                0.00    0.00       1/1           registerModuleCompile [168]
+                0.00    0.00       1/1           registerModuleTerm [180]
+                0.00    0.00       1/1           registerModuleRegex [177]
+                0.00    0.00       1/1           registerModuleDebug [169]
+                0.00    0.00       1/1           registerModuleSocket [178]
+                0.00    0.00       1/1           registerModuleZip [183]
+                0.00    0.00       1/1           registerModuleSsl [179]
+                0.00    0.00       1/1           registerModuleHttp [172]
+                0.00    0.00       1/1           registerModuleAsyncio [167]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[16]     0.0    0.00    0.00       1         registerModuleIO [16]
+                0.00    0.00       1/2           compile [6]
+                0.00    0.00      12/1984        vmPopTempRef [31]
+                0.00    0.00       7/130         ClassAddMethod [67]
+                0.00    0.00       4/162         moduleAddFunctionInternal [60]
+                0.00    0.00       4/157         ModuleAddFunction [61]
+                0.00    0.00       3/119         setSlotNumber [72]
+                0.00    0.00       3/120         setAttribute [70]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/2           RegisterBuiltinFn [124]
+                0.00    0.00       1/36          reserveSlots [84]
+                0.00    0.00       1/36          setSlotHandle [85]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+                0.00    0.00       1/1           ModuleAddSource [137]
+-----------------------------------------------
+                0.00    0.00       1/1           vmRunFiber [3]
+[17]     0.0    0.00    0.00       1         varOpRange [17]
+                0.00    0.00       2/15000009     utilDoubleFromBits [5]
+                0.00    0.00       2/15000009     varToDouble [23]
+                0.00    0.00       1/1           newRange [158]
+-----------------------------------------------
+                0.00    0.00       2/11          compile [6]
+                0.00    0.00       9/11          compileBlockBody <cycle 2> [12]
+[18]     0.0    0.00    0.00      11         compileStatement [18]
+                0.00    0.00      23/82          lexToken <cycle 1> [8]
+                0.00    0.00      10/10          consumeEndStatement [19]
+                0.00    0.00       2/82          matchLine <cycle 1> [80]
+                0.00    0.00       7/99          emitByte [74]
+                0.00    0.00       1/4           eatNumber [115]
+-----------------------------------------------
+                0.00    0.00      10/10          compileStatement [18]
+[19]     0.0    0.00    0.00      10         consumeEndStatement [19]
+                0.00    0.00      10/82          matchLine <cycle 1> [80]
+-----------------------------------------------
+                                   1             compileBlockBody <cycle 2> [12]
+[20]     0.0    0.00    0.00       1         compileForStatement <cycle 2> [20]
+                0.00    0.00       5/82          lexToken <cycle 1> [8]
+                0.00    0.00       1/82          matchLine <cycle 1> [80]
+                0.00    0.00       9/99          emitByte [74]
+                0.00    0.00       3/7           compilerAddVariable [109]
+                0.00    0.00       2/4           eatNumber [115]
+                0.00    0.00       1/1           patchJump [160]
+                0.00    0.00       1/6           compilerPopLocals [111]
+                                   1             compileBlockBody <cycle 2> [12]
+-----------------------------------------------
+                0.00    0.00       1/15000129     registerModuleOS [175]
+                0.00    0.00       1/15000129     registerModuleMath [174]
+                0.00    0.00       4/15000129     eatNumber [115]
+                0.00    0.00     119/15000129     setSlotNumber [72]
+                0.00    0.00 5000003/15000129     vmRunFiber [3]
+                0.00    0.00 10000001/15000129     varIterate [4]
+[21]     0.0    0.00    0.00 15000129         doubleToVar [21]
+-----------------------------------------------
+                0.00    0.00       1/15000129     registerModuleOS [175]
+                0.00    0.00       1/15000129     registerModuleMath [174]
+                0.00    0.00       4/15000129     eatNumber [115]
+                0.00    0.00     119/15000129     setSlotNumber [72]
+                0.00    0.00 5000003/15000129     vmRunFiber [3]
+                0.00    0.00 10000001/15000129     varIterate [4]
+[22]     0.0    0.00    0.00 15000129         utilDoubleToBits [22]
+-----------------------------------------------
+                0.00    0.00       2/15000009     varOpRange [17]
+                0.00    0.00       4/15000009     exprLiteral [9]
+                0.00    0.00 5000001/15000009     varIterate [4]
+                0.00    0.00 10000002/15000009     vmRunFiber [3]
+[23]     0.0    0.00    0.00 15000009         varToDouble [23]
+-----------------------------------------------
+                0.00    0.00       1/11815       compileFunction [10]
+                0.00    0.00       4/11815       vmRunFiber [3]
+                0.00    0.00      10/11815       compilerSearchName [99]
+                0.00    0.00      11/11815       moduleGetGlobalIndexByName [129]
+                0.00    0.00   11789/11815       moduleGetGlobalIndex [48]
+[24]     0.0    0.00    0.00   11815         moduleGetStringAt [24]
+-----------------------------------------------
+                0.00    0.00      30/10275       isValuesEqual [86]
+                0.00    0.00   10245/10275       moduleAddConstant [54]
+[25]     0.0    0.00    0.00   10275         isValuesSame [25]
+-----------------------------------------------
+                0.00    0.00       1/4283        main [1]
+                0.00    0.00       1/4283        ObjectBufferClear [138]
+                0.00    0.00       1/4283        ObjectBufferReserve [29]
+                0.00    0.00       1/4283        newRange [158]
+                0.00    0.00       1/4283        RunFileWithModule [2]
+                0.00    0.00       1/4283        loadScript [153]
+                0.00    0.00       1/4283        registerModuleZip [183]
+                0.00    0.00       1/4283        registerModuleSocket [178]
+                0.00    0.00       1/4283        registerModuleIO [16]
+                0.00    0.00       1/4283        registerModuleHttp [172]
+                0.00    0.00       1/4283        registerModuleDummy [171]
+                0.00    0.00       1/4283        registerModuleCompile [168]
+                0.00    0.00       1/4283        vmEnsureStackSize [81]
+                0.00    0.00       1/4283        checkFileExists [143]
+                0.00    0.00       1/4283        importScript [14]
+                0.00    0.00       2/4283        compilerAddVariable [109]
+                0.00    0.00       2/4283        compileFunction [10]
+                0.00    0.00       2/4283        registerModuleTypes [182]
+                0.00    0.00       2/4283        cleanupModuleTerm [145]
+                0.00    0.00       3/4283        newList [122]
+                0.00    0.00       3/4283        registerModuleSsl [179]
+                0.00    0.00       4/4283        NewVM [13]
+                0.00    0.00       5/4283        newFiber [131]
+                0.00    0.00       5/4283        registerModuleAsyncio [167]
+                0.00    0.00       8/4283        ByteBufferClear [107]
+                0.00    0.00      17/4283        ByteBufferReserve [65]
+                0.00    0.00      17/4283        registerLibs [15]
+                0.00    0.00      21/4283        newContext [90]
+                0.00    0.00      21/4283        newModule [91]
+                0.00    0.00      27/4283        UintBufferClear [88]
+                0.00    0.00      36/4283        ClosureBufferReserve [56]
+                0.00    0.00      36/4283        newHandle [82]
+                0.00    0.00      45/4283        _mapResize [766]
+                0.00    0.00      45/4283        mapSetStringKey [53]
+                0.00    0.00      52/4283        UintBufferReserve [44]
+                0.00    0.00      75/4283        ClosureBufferClear [76]
+                0.00    0.00      75/4283        newClass [78]
+                0.00    0.00     133/4283        VarBufferReserve [36]
+                0.00    0.00     151/4283        newStringLength [63]
+                0.00    0.00     173/4283        newMap [59]
+                0.00    0.00     181/4283        freeObject [33]
+                0.00    0.00     218/4283        VarBufferClear [51]
+                0.00    0.00     378/4283        newClosure [47]
+                0.00    0.00     383/4283        newFunction [46]
+                0.00    0.00     471/4283        newInternedStringLength [40]
+                0.00    0.00    1677/4283        FreeVM [136]
+[26]     0.0    0.00    0.00    4283         defaultRealloc [26]
+-----------------------------------------------
+                0.00    0.00       1/4274        main [1]
+                0.00    0.00       1/4274        ObjectBufferClear [138]
+                0.00    0.00       1/4274        ObjectBufferReserve [29]
+                0.00    0.00       1/4274        newRange [158]
+                0.00    0.00       1/4274        NewVM [13]
+                0.00    0.00       1/4274        registerModuleZip [183]
+                0.00    0.00       1/4274        registerModuleSocket [178]
+                0.00    0.00       1/4274        registerModuleIO [16]
+                0.00    0.00       1/4274        registerModuleHttp [172]
+                0.00    0.00       1/4274        registerModuleDummy [171]
+                0.00    0.00       1/4274        registerModuleCompile [168]
+                0.00    0.00       1/4274        vmEnsureStackSize [81]
+                0.00    0.00       2/4274        compilerAddVariable [109]
+                0.00    0.00       2/4274        compileFunction [10]
+                0.00    0.00       2/4274        registerModuleTypes [182]
+                0.00    0.00       2/4274        cleanupModuleTerm [145]
+                0.00    0.00       3/4274        newList [122]
+                0.00    0.00       3/4274        registerModuleSsl [179]
+                0.00    0.00       5/4274        newFiber [131]
+                0.00    0.00       5/4274        registerModuleAsyncio [167]
+                0.00    0.00       8/4274        ByteBufferClear [107]
+                0.00    0.00      17/4274        ByteBufferReserve [65]
+                0.00    0.00      17/4274        registerLibs [15]
+                0.00    0.00      21/4274        newContext [90]
+                0.00    0.00      21/4274        newModule [91]
+                0.00    0.00      27/4274        UintBufferClear [88]
+                0.00    0.00      36/4274        ClosureBufferReserve [56]
+                0.00    0.00      36/4274        newHandle [82]
+                0.00    0.00      45/4274        _mapResize [766]
+                0.00    0.00      45/4274        mapSetStringKey [53]
+                0.00    0.00      52/4274        UintBufferReserve [44]
+                0.00    0.00      75/4274        ClosureBufferClear [76]
+                0.00    0.00      75/4274        newClass [78]
+                0.00    0.00     133/4274        VarBufferReserve [36]
+                0.00    0.00     151/4274        newStringLength [63]
+                0.00    0.00     173/4274        newMap [59]
+                0.00    0.00     181/4274        freeObject [33]
+                0.00    0.00     218/4274        VarBufferClear [51]
+                0.00    0.00     378/4274        newClosure [47]
+                0.00    0.00     383/4274        newFunction [46]
+                0.00    0.00     471/4274        newInternedStringLength [40]
+                0.00    0.00    1675/4274        FreeVM [136]
+[27]     0.0    0.00    0.00    4274         vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/1984        newNativeClosure [157]
+                0.00    0.00       1/1984        Arguments [135]
+                0.00    0.00       1/1984        initializeModule [89]
+                0.00    0.00       1/1984        vmRunFiber [3]
+                0.00    0.00       2/1984        initializeBuiltinModules [150]
+                0.00    0.00       2/1984        newFiber [131]
+                0.00    0.00       2/1984        moduleAddMain [128]
+                0.00    0.00       2/1984        RegisterBuiltinFn [124]
+                0.00    0.00       3/1984        newList [122]
+                0.00    0.00       3/1984        AddSearchPath [117]
+                0.00    0.00       3/1984        RunFileWithModule [2]
+                0.00    0.00      18/1984        NewModule [97]
+                0.00    0.00      18/1984        NewClass [96]
+                0.00    0.00      20/1984        newModuleInternal [94]
+                0.00    0.00      21/1984        newContext [90]
+                0.00    0.00      25/1984        initializeBuiltinFunctions [149]
+                0.00    0.00      75/1984        newClass [78]
+                0.00    0.00     120/1984        setAttribute [70]
+                0.00    0.00     130/1984        bindMethod [68]
+                0.00    0.00     147/1984        initializeBuiltinClasses [148]
+                0.00    0.00     162/1984        moduleAddFunctionInternal [60]
+                0.00    0.00     231/1984        moduleSetGlobal [49]
+                0.00    0.00     260/1984        ClassAddMethod [67]
+                0.00    0.00     357/1984        moduleAddString [41]
+                0.00    0.00     379/1984        newFunction [46]
+[28]     0.0    0.00    0.00    1984         ObjectBufferFill [28]
+                0.00    0.00    1984/1984        ObjectBufferReserve [29]
+-----------------------------------------------
+                0.00    0.00    1984/1984        ObjectBufferFill [28]
+[29]     0.0    0.00    0.00    1984         ObjectBufferReserve [29]
+                0.00    0.00       1/242         utilPowerOf2Ceil [50]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/1984        newNativeClosure [157]
+                0.00    0.00       1/1984        Arguments [135]
+                0.00    0.00       1/1984        initializeModule [89]
+                0.00    0.00       1/1984        vmRunFiber [3]
+                0.00    0.00       2/1984        initializeBuiltinModules [150]
+                0.00    0.00       2/1984        newFiber [131]
+                0.00    0.00       2/1984        moduleAddMain [128]
+                0.00    0.00       2/1984        RegisterBuiltinFn [124]
+                0.00    0.00       3/1984        newList [122]
+                0.00    0.00       3/1984        AddSearchPath [117]
+                0.00    0.00       3/1984        RunFileWithModule [2]
+                0.00    0.00      18/1984        NewModule [97]
+                0.00    0.00      18/1984        NewClass [96]
+                0.00    0.00      20/1984        newModuleInternal [94]
+                0.00    0.00      21/1984        newContext [90]
+                0.00    0.00      25/1984        initializeBuiltinFunctions [149]
+                0.00    0.00      75/1984        newClass [78]
+                0.00    0.00     120/1984        setAttribute [70]
+                0.00    0.00     130/1984        bindMethod [68]
+                0.00    0.00     147/1984        initializeBuiltinClasses [148]
+                0.00    0.00     162/1984        moduleAddFunctionInternal [60]
+                0.00    0.00     231/1984        moduleSetGlobal [49]
+                0.00    0.00     260/1984        ClassAddMethod [67]
+                0.00    0.00     357/1984        moduleAddString [41]
+                0.00    0.00     379/1984        newFunction [46]
+[30]     0.0    0.00    0.00    1984         ObjectBufferWrite [30]
+-----------------------------------------------
+                0.00    0.00       1/1984        register_builtins [184]
+                0.00    0.00       1/1984        newNativeClosure [157]
+                0.00    0.00       1/1984        NewVM [13]
+                0.00    0.00       1/1984        Arguments [135]
+                0.00    0.00       1/1984        initializeModule [89]
+                0.00    0.00       1/1984        vmRunFiber [3]
+                0.00    0.00       2/1984        newFiber [131]
+                0.00    0.00       2/1984        moduleAddMain [128]
+                0.00    0.00       2/1984        registerModuleDebug [169]
+                0.00    0.00       2/1984        registerModuleJson [173]
+                0.00    0.00       3/1984        newList [122]
+                0.00    0.00       3/1984        AddSearchPath [117]
+                0.00    0.00       3/1984        RunFileWithModule [2]
+                0.00    0.00       4/1984        registerModuleTime [181]
+                0.00    0.00       4/1984        registerModuleCompile [168]
+                0.00    0.00       7/1984        initializeBuiltinModules [150]
+                0.00    0.00      10/1984        registerModuleRegex [177]
+                0.00    0.00      10/1984        registerModuleDummy [171]
+                0.00    0.00      12/1984        registerModuleIO [16]
+                0.00    0.00      12/1984        registerModuleDns [170]
+                0.00    0.00      12/1984        registerModuleOS [175]
+                0.00    0.00      13/1984        registerModulePath [176]
+                0.00    0.00      14/1984        registerModuleTypes [182]
+                0.00    0.00      18/1984        NewModule [97]
+                0.00    0.00      18/1984        NewClass [96]
+                0.00    0.00      18/1984        registerModuleHttp [172]
+                0.00    0.00      20/1984        newModuleInternal [94]
+                0.00    0.00      20/1984        registerModuleMath [174]
+                0.00    0.00      21/1984        newContext [90]
+                0.00    0.00      21/1984        registerModuleZip [183]
+                0.00    0.00      21/1984        registerModuleSocket [178]
+                0.00    0.00      22/1984        registerModuleSsl [179]
+                0.00    0.00      24/1984        initializeBuiltinFunctions [149]
+                0.00    0.00      31/1984        registerModuleAsyncio [167]
+                0.00    0.00      61/1984        registerModuleTerm [180]
+                0.00    0.00      75/1984        newClass [78]
+                0.00    0.00     120/1984        setAttribute [70]
+                0.00    0.00     130/1984        ClassAddMethod [67]
+                0.00    0.00     130/1984        bindMethod [68]
+                0.00    0.00     146/1984        initializeBuiltinClasses [148]
+                0.00    0.00     231/1984        moduleSetGlobal [49]
+                0.00    0.00     357/1984        moduleAddString [41]
+                0.00    0.00     379/1984        newFunction [46]
+[31]     0.0    0.00    0.00    1984         vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/1984        newNativeClosure [157]
+                0.00    0.00       1/1984        Arguments [135]
+                0.00    0.00       1/1984        initializeModule [89]
+                0.00    0.00       1/1984        vmRunFiber [3]
+                0.00    0.00       2/1984        initializeBuiltinModules [150]
+                0.00    0.00       2/1984        newFiber [131]
+                0.00    0.00       2/1984        moduleAddMain [128]
+                0.00    0.00       2/1984        RegisterBuiltinFn [124]
+                0.00    0.00       3/1984        newList [122]
+                0.00    0.00       3/1984        AddSearchPath [117]
+                0.00    0.00       3/1984        RunFileWithModule [2]
+                0.00    0.00      18/1984        NewModule [97]
+                0.00    0.00      18/1984        NewClass [96]
+                0.00    0.00      20/1984        newModuleInternal [94]
+                0.00    0.00      21/1984        newContext [90]
+                0.00    0.00      25/1984        initializeBuiltinFunctions [149]
+                0.00    0.00      75/1984        newClass [78]
+                0.00    0.00     120/1984        setAttribute [70]
+                0.00    0.00     130/1984        bindMethod [68]
+                0.00    0.00     147/1984        initializeBuiltinClasses [148]
+                0.00    0.00     162/1984        moduleAddFunctionInternal [60]
+                0.00    0.00     231/1984        moduleSetGlobal [49]
+                0.00    0.00     260/1984        ClassAddMethod [67]
+                0.00    0.00     357/1984        moduleAddString [41]
+                0.00    0.00     379/1984        newFunction [46]
+[32]     0.0    0.00    0.00    1984         vmPushTempRef [32]
+-----------------------------------------------
+                0.00    0.00    1675/1675        FreeVM [136]
+[33]     0.0    0.00    0.00    1675         freeObject [33]
+                0.00    0.00     218/218         VarBufferClear [51]
+                0.00    0.00     181/4283        defaultRealloc [26]
+                0.00    0.00     181/4274        vmRealloc [27]
+                0.00    0.00      75/75          ClosureBufferClear [76]
+                0.00    0.00      25/27          UintBufferClear [88]
+                0.00    0.00       4/8           ByteBufferClear [107]
+                0.00    0.00       2/2           vmFreeTryFrames [133]
+-----------------------------------------------
+                0.00    0.00       1/1675        newRange [158]
+                0.00    0.00       2/1675        newFiber [131]
+                0.00    0.00       3/1675        newList [122]
+                0.00    0.00      21/1675        newContext [90]
+                0.00    0.00      21/1675        newModule [91]
+                0.00    0.00      75/1675        newClass [78]
+                0.00    0.00     151/1675        newStringLength [63]
+                0.00    0.00     173/1675        newMap [59]
+                0.00    0.00     378/1675        newClosure [47]
+                0.00    0.00     379/1675        newFunction [46]
+                0.00    0.00     471/1675        newInternedStringLength [40]
+[34]     0.0    0.00    0.00    1675         varInitObject [34]
+-----------------------------------------------
+                0.00    0.00       1/1115        register_builtins [184]
+                0.00    0.00       1/1115        RunFileWithModule [2]
+                0.00    0.00       1/1115        registerModuleDebug [169]
+                0.00    0.00       1/1115        registerModuleRegex [177]
+                0.00    0.00       1/1115        registerModuleZip [183]
+                0.00    0.00       1/1115        registerModulePath [176]
+                0.00    0.00       1/1115        registerModuleSocket [178]
+                0.00    0.00       1/1115        registerModuleTime [181]
+                0.00    0.00       1/1115        registerModuleIO [16]
+                0.00    0.00       1/1115        registerModuleTypes [182]
+                0.00    0.00       1/1115        registerModuleDns [170]
+                0.00    0.00       1/1115        registerModuleHttp [172]
+                0.00    0.00       1/1115        registerModuleDummy [171]
+                0.00    0.00       1/1115        registerModuleOS [175]
+                0.00    0.00       1/1115        registerModuleAsyncio [167]
+                0.00    0.00       1/1115        registerModuleCompile [168]
+                0.00    0.00       1/1115        registerModuleJson [173]
+                0.00    0.00       1/1115        registerModuleSsl [179]
+                0.00    0.00       1/1115        registerModuleMath [174]
+                0.00    0.00       1/1115        registerModuleTerm [180]
+                0.00    0.00       2/1115        initializeBuiltinModules [150]
+                0.00    0.00       2/1115        Arguments [135]
+                0.00    0.00       3/1115        newList [122]
+                0.00    0.00       3/1115        AddSearchPath [117]
+                0.00    0.00      11/1115        moduleGetGlobalIndexByName [129]
+                0.00    0.00      46/1115        initializeBuiltinClasses [148]
+                0.00    0.00     130/1115        bindMethod [68]
+                0.00    0.00     187/1115        moduleAddConstant [54]
+                0.00    0.00     354/1115        moduleSetGlobal [49]
+                0.00    0.00     357/1115        moduleAddString [41]
+[35]     0.0    0.00    0.00    1115         VarBufferFill [35]
+                0.00    0.00    1115/1115        VarBufferReserve [36]
+-----------------------------------------------
+                0.00    0.00    1115/1115        VarBufferFill [35]
+[36]     0.0    0.00    0.00    1115         VarBufferReserve [36]
+                0.00    0.00     133/242         utilPowerOf2Ceil [50]
+                0.00    0.00     133/4283        defaultRealloc [26]
+                0.00    0.00     133/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/1112        register_builtins [184]
+                0.00    0.00       1/1112        RunFileWithModule [2]
+                0.00    0.00       1/1112        registerModuleDebug [169]
+                0.00    0.00       1/1112        registerModuleRegex [177]
+                0.00    0.00       1/1112        registerModuleZip [183]
+                0.00    0.00       1/1112        registerModulePath [176]
+                0.00    0.00       1/1112        registerModuleSocket [178]
+                0.00    0.00       1/1112        registerModuleTime [181]
+                0.00    0.00       1/1112        registerModuleIO [16]
+                0.00    0.00       1/1112        registerModuleTypes [182]
+                0.00    0.00       1/1112        registerModuleDns [170]
+                0.00    0.00       1/1112        registerModuleHttp [172]
+                0.00    0.00       1/1112        registerModuleDummy [171]
+                0.00    0.00       1/1112        registerModuleOS [175]
+                0.00    0.00       1/1112        registerModuleAsyncio [167]
+                0.00    0.00       1/1112        registerModuleCompile [168]
+                0.00    0.00       1/1112        registerModuleJson [173]
+                0.00    0.00       1/1112        registerModuleSsl [179]
+                0.00    0.00       1/1112        registerModuleMath [174]
+                0.00    0.00       1/1112        registerModuleTerm [180]
+                0.00    0.00       2/1112        initializeBuiltinModules [150]
+                0.00    0.00       2/1112        Arguments [135]
+                0.00    0.00       3/1112        AddSearchPath [117]
+                0.00    0.00      11/1112        moduleGetGlobalIndexByName [129]
+                0.00    0.00      46/1112        initializeBuiltinClasses [148]
+                0.00    0.00     130/1112        bindMethod [68]
+                0.00    0.00     187/1112        moduleAddConstant [54]
+                0.00    0.00     354/1112        moduleSetGlobal [49]
+                0.00    0.00     357/1112        moduleAddString [41]
+[37]     0.0    0.00    0.00    1112         VarBufferWrite [37]
+-----------------------------------------------
+                0.00    0.00     471/1061        vmInternString [42]
+                0.00    0.00     590/1061        newInternedStringLength [40]
+[38]     0.0    0.00    0.00    1061         vmFindInternedString [38]
+-----------------------------------------------
+                0.00    0.00     151/741         newStringLength [63]
+                0.00    0.00     590/741         newInternedStringLength [40]
+[39]     0.0    0.00    0.00     741         utilHashStringLength [39]
+-----------------------------------------------
+                0.00    0.00      46/590         initializeBuiltinClasses [148]
+                0.00    0.00      57/590         newClass [78]
+                0.00    0.00     130/590         bindMethod [68]
+                0.00    0.00     357/590         moduleAddString [41]
+[40]     0.0    0.00    0.00     590         newInternedStringLength [40]
+                0.00    0.00     590/741         utilHashStringLength [39]
+                0.00    0.00     590/1061        vmFindInternedString [38]
+                0.00    0.00     471/4283        defaultRealloc [26]
+                0.00    0.00     471/4274        vmRealloc [27]
+                0.00    0.00     471/1675        varInitObject [34]
+                0.00    0.00     471/471         vmInternString [42]
+-----------------------------------------------
+                0.00    0.00       1/545         exprName <cycle 1> [100]
+                0.00    0.00       3/545         compilerAddGlobalName [119]
+                0.00    0.00       3/545         exprAttrib <cycle 1> [120]
+                0.00    0.00      18/545         newClass [78]
+                0.00    0.00     166/545         newFunction [46]
+                0.00    0.00     354/545         moduleSetGlobal [49]
+[41]     0.0    0.00    0.00     545         moduleAddString [41]
+                0.00    0.00     357/590         newInternedStringLength [40]
+                0.00    0.00     357/1984        ObjectBufferFill [28]
+                0.00    0.00     357/1984        ObjectBufferWrite [30]
+                0.00    0.00     357/1984        vmPushTempRef [32]
+                0.00    0.00     357/1115        VarBufferFill [35]
+                0.00    0.00     357/1112        VarBufferWrite [37]
+                0.00    0.00     357/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00     471/471         newInternedStringLength [40]
+[42]     0.0    0.00    0.00     471         vmInternString [42]
+                0.00    0.00     471/1061        vmFindInternedString [38]
+-----------------------------------------------
+                0.00    0.00       3/456         compilerAddGlobalName [119]
+                0.00    0.00      99/456         emitByte [74]
+                0.00    0.00     354/456         moduleSetGlobal [49]
+[43]     0.0    0.00    0.00     456         UintBufferFill [43]
+                0.00    0.00     456/456         UintBufferReserve [44]
+-----------------------------------------------
+                0.00    0.00     456/456         UintBufferFill [43]
+[44]     0.0    0.00    0.00     456         UintBufferReserve [44]
+                0.00    0.00      52/242         utilPowerOf2Ceil [50]
+                0.00    0.00      52/4283        defaultRealloc [26]
+                0.00    0.00      52/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       3/456         compilerAddGlobalName [119]
+                0.00    0.00      99/456         emitByte [74]
+                0.00    0.00     354/456         moduleSetGlobal [49]
+[45]     0.0    0.00    0.00     456         UintBufferWrite [45]
+-----------------------------------------------
+                0.00    0.00       1/379         newNativeClosure [157]
+                0.00    0.00       2/379         moduleAddMain [128]
+                0.00    0.00       2/379         compileFunction [10]
+                0.00    0.00       2/379         RegisterBuiltinFn [124]
+                0.00    0.00      25/379         initializeBuiltinFunctions [149]
+                0.00    0.00      55/379         initializeBuiltinClasses [148]
+                0.00    0.00     130/379         ClassAddMethod [67]
+                0.00    0.00     162/379         moduleAddFunctionInternal [60]
+[46]     0.0    0.00    0.00     379         newFunction [46]
+                0.00    0.00     383/4283        defaultRealloc [26]
+                0.00    0.00     383/4274        vmRealloc [27]
+                0.00    0.00     379/1675        varInitObject [34]
+                0.00    0.00     379/1984        ObjectBufferFill [28]
+                0.00    0.00     379/1984        ObjectBufferWrite [30]
+                0.00    0.00     379/1984        vmPushTempRef [32]
+                0.00    0.00     379/1984        vmPopTempRef [31]
+                0.00    0.00     166/187         moduleAddConstant [54]
+                0.00    0.00     166/545         moduleAddString [41]
+                0.00    0.00       4/6           ByteBufferInit [110]
+                0.00    0.00       4/29          UintBufferInit [87]
+-----------------------------------------------
+                0.00    0.00       1/378         newNativeClosure [157]
+                0.00    0.00       1/378         vmRunFiber [3]
+                0.00    0.00       2/378         moduleAddMain [128]
+                0.00    0.00       2/378         RegisterBuiltinFn [124]
+                0.00    0.00      25/378         initializeBuiltinFunctions [149]
+                0.00    0.00      55/378         initializeBuiltinClasses [148]
+                0.00    0.00     130/378         ClassAddMethod [67]
+                0.00    0.00     162/378         moduleAddFunctionInternal [60]
+[47]     0.0    0.00    0.00     378         newClosure [47]
+                0.00    0.00     378/4283        defaultRealloc [26]
+                0.00    0.00     378/4274        vmRealloc [27]
+                0.00    0.00     378/1675        varInitObject [34]
+-----------------------------------------------
+                0.00    0.00     354/354         moduleSetGlobal [49]
+[48]     0.0    0.00    0.00     354         moduleGetGlobalIndex [48]
+                0.00    0.00   11789/11815       moduleGetStringAt [24]
+-----------------------------------------------
+                0.00    0.00       1/354         registerModuleMath [174]
+                0.00    0.00       1/354         importScript [14]
+                0.00    0.00       2/354         initializeBuiltinModules [150]
+                0.00    0.00       2/354         compile [6]
+                0.00    0.00       2/354         vmRunFiber [3]
+                0.00    0.00       4/354         registerModuleOS [175]
+                0.00    0.00      18/354         newClass [78]
+                0.00    0.00      20/354         newModuleInternal [94]
+                0.00    0.00      22/354         initializeModule [89]
+                0.00    0.00     120/354         setAttribute [70]
+                0.00    0.00     162/354         moduleAddFunctionInternal [60]
+[49]     0.0    0.00    0.00     354         moduleSetGlobal [49]
+                0.00    0.00     354/354         moduleGetGlobalIndex [48]
+                0.00    0.00     354/545         moduleAddString [41]
+                0.00    0.00     354/456         UintBufferFill [43]
+                0.00    0.00     354/456         UintBufferWrite [45]
+                0.00    0.00     354/1115        VarBufferFill [35]
+                0.00    0.00     354/1112        VarBufferWrite [37]
+                0.00    0.00     231/1984        ObjectBufferFill [28]
+                0.00    0.00     231/1984        ObjectBufferWrite [30]
+                0.00    0.00     231/1984        vmPushTempRef [32]
+                0.00    0.00     231/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/242         ObjectBufferReserve [29]
+                0.00    0.00       1/242         vmEnsureStackSize [81]
+                0.00    0.00       2/242         newFiber [131]
+                0.00    0.00      17/242         ByteBufferReserve [65]
+                0.00    0.00      36/242         ClosureBufferReserve [56]
+                0.00    0.00      52/242         UintBufferReserve [44]
+                0.00    0.00     133/242         VarBufferReserve [36]
+[50]     0.0    0.00    0.00     242         utilPowerOf2Ceil [50]
+-----------------------------------------------
+                0.00    0.00     218/218         freeObject [33]
+[51]     0.0    0.00    0.00     218         VarBufferClear [51]
+                0.00    0.00     218/4283        defaultRealloc [26]
+                0.00    0.00     218/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       3/218         newList [122]
+                0.00    0.00      42/218         newContext [90]
+                0.00    0.00     173/218         newMap [59]
+[52]     0.0    0.00    0.00     218         VarBufferInit [52]
+-----------------------------------------------
+                0.00    0.00       1/208         RunFileWithModule [2]
+                0.00    0.00       1/208         registerModuleDebug [169]
+                0.00    0.00       1/208         registerModuleRegex [177]
+                0.00    0.00       1/208         registerModuleZip [183]
+                0.00    0.00       1/208         registerModulePath [176]
+                0.00    0.00       1/208         registerModuleSocket [178]
+                0.00    0.00       1/208         registerModuleTime [181]
+                0.00    0.00       1/208         registerModuleIO [16]
+                0.00    0.00       1/208         registerModuleTypes [182]
+                0.00    0.00       1/208         registerModuleDns [170]
+                0.00    0.00       1/208         registerModuleHttp [172]
+                0.00    0.00       1/208         registerModuleDummy [171]
+                0.00    0.00       1/208         registerModuleOS [175]
+                0.00    0.00       1/208         registerModuleAsyncio [167]
+                0.00    0.00       1/208         registerModuleCompile [168]
+                0.00    0.00       1/208         registerModuleJson [173]
+                0.00    0.00       1/208         registerModuleSsl [179]
+                0.00    0.00       1/208         registerModuleMath [174]
+                0.00    0.00       1/208         registerModuleTerm [180]
+                0.00    0.00       2/208         initializeBuiltinModules [150]
+                0.00    0.00      11/208         moduleGetGlobalIndexByName [129]
+                0.00    0.00      46/208         initializeBuiltinClasses [148]
+                0.00    0.00     130/208         bindMethod [68]
+[53]     0.0    0.00    0.00     208         mapSetStringKey [53]
+                0.00    0.00     208/341         _mapFindStringEntry [764]
+                0.00    0.00      45/4283        defaultRealloc [26]
+                0.00    0.00      45/4274        vmRealloc [27]
+                0.00    0.00      45/45          _mapResize [766]
+-----------------------------------------------
+                0.00    0.00       1/187         compileFunction [10]
+                0.00    0.00       2/187         exprLiteral [9]
+                0.00    0.00      18/187         newClass [78]
+                0.00    0.00     166/187         newFunction [46]
+[54]     0.0    0.00    0.00     187         moduleAddConstant [54]
+                0.00    0.00   10245/10275       isValuesSame [25]
+                0.00    0.00     187/1115        VarBufferFill [35]
+                0.00    0.00     187/1112        VarBufferWrite [37]
+-----------------------------------------------
+                0.00    0.00      46/176         initializeBuiltinClasses [148]
+                0.00    0.00     130/176         ClassAddMethod [67]
+[55]     0.0    0.00    0.00     176         ClosureBufferFill [55]
+                0.00    0.00     176/176         ClosureBufferReserve [56]
+-----------------------------------------------
+                0.00    0.00     176/176         ClosureBufferFill [55]
+[56]     0.0    0.00    0.00     176         ClosureBufferReserve [56]
+                0.00    0.00      36/242         utilPowerOf2Ceil [50]
+                0.00    0.00      36/4283        defaultRealloc [26]
+                0.00    0.00      36/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00      46/176         initializeBuiltinClasses [148]
+                0.00    0.00     130/176         ClassAddMethod [67]
+[57]     0.0    0.00    0.00     176         ClosureBufferWrite [57]
+-----------------------------------------------
+                0.00    0.00     174/174         lexToken <cycle 1> [8]
+[58]     0.0    0.00    0.00     174         utilIsName [58]
+-----------------------------------------------
+                0.00    0.00       2/173         NewVM [13]
+                0.00    0.00      21/173         newContext [90]
+                0.00    0.00     150/173         newClass [78]
+[59]     0.0    0.00    0.00     173         newMap [59]
+                0.00    0.00     173/4283        defaultRealloc [26]
+                0.00    0.00     173/4274        vmRealloc [27]
+                0.00    0.00     173/1675        varInitObject [34]
+                0.00    0.00     173/218         VarBufferInit [52]
+-----------------------------------------------
+                0.00    0.00       1/162         registerModuleZip [183]
+                0.00    0.00       2/162         registerModuleDebug [169]
+                0.00    0.00       2/162         registerModuleSocket [178]
+                0.00    0.00       2/162         registerModuleTypes [182]
+                0.00    0.00       2/162         registerModuleJson [173]
+                0.00    0.00       2/162         registerModuleSsl [179]
+                0.00    0.00       3/162         registerModuleDummy [171]
+                0.00    0.00       4/162         registerModuleTime [181]
+                0.00    0.00       4/162         registerModuleIO [16]
+                0.00    0.00       5/162         initializeBuiltinModules [150]
+                0.00    0.00       9/162         registerModuleHttp [172]
+                0.00    0.00      10/162         registerModuleRegex [177]
+                0.00    0.00      12/162         registerModuleDns [170]
+                0.00    0.00      12/162         registerModuleOS [175]
+                0.00    0.00      13/162         registerModulePath [176]
+                0.00    0.00      20/162         registerModuleMath [174]
+                0.00    0.00      59/162         registerModuleTerm [180]
+[60]     0.0    0.00    0.00     162         moduleAddFunctionInternal [60]
+                0.00    0.00     162/379         newFunction [46]
+                0.00    0.00     162/1984        ObjectBufferFill [28]
+                0.00    0.00     162/1984        ObjectBufferWrite [30]
+                0.00    0.00     162/1984        vmPushTempRef [32]
+                0.00    0.00     162/378         newClosure [47]
+                0.00    0.00     162/354         moduleSetGlobal [49]
+-----------------------------------------------
+                0.00    0.00       1/157         registerModuleZip [183]
+                0.00    0.00       2/157         registerModuleDebug [169]
+                0.00    0.00       2/157         registerModuleSocket [178]
+                0.00    0.00       2/157         registerModuleTypes [182]
+                0.00    0.00       2/157         registerModuleJson [173]
+                0.00    0.00       2/157         registerModuleSsl [179]
+                0.00    0.00       3/157         registerModuleDummy [171]
+                0.00    0.00       4/157         registerModuleTime [181]
+                0.00    0.00       4/157         registerModuleIO [16]
+                0.00    0.00       9/157         registerModuleHttp [172]
+                0.00    0.00      10/157         registerModuleRegex [177]
+                0.00    0.00      12/157         registerModuleDns [170]
+                0.00    0.00      12/157         registerModuleOS [175]
+                0.00    0.00      13/157         registerModulePath [176]
+                0.00    0.00      20/157         registerModuleMath [174]
+                0.00    0.00      59/157         registerModuleTerm [180]
+[61]     0.0    0.00    0.00     157         ModuleAddFunction [61]
+-----------------------------------------------
+                0.00    0.00       2/152         moduleGetGlobalIndexByName [129]
+                0.00    0.00      20/152         vmGetModule [95]
+                0.00    0.00     130/152         bindMethod [68]
+[62]     0.0    0.00    0.00     152         mapGetStringKey [62]
+                0.00    0.00     133/341         _mapFindStringEntry [764]
+-----------------------------------------------
+                0.00    0.00       1/151         RunFileWithModule [2]
+                0.00    0.00       1/151         initializeModule [89]
+                0.00    0.00       2/151         eatString [125]
+                0.00    0.00       2/151         Arguments [135]
+                0.00    0.00       2/151         registerModuleOS [175]
+                0.00    0.00       3/151         AddSearchPath [117]
+                0.00    0.00      20/151         newModuleInternal [94]
+                0.00    0.00     120/151         setAttribute [70]
+[63]     0.0    0.00    0.00     151         newStringLength [63]
+                0.00    0.00     151/4283        defaultRealloc [26]
+                0.00    0.00     151/4274        vmRealloc [27]
+                0.00    0.00     151/1675        varInitObject [34]
+                0.00    0.00     151/741         utilHashStringLength [39]
+-----------------------------------------------
+                0.00    0.00      47/146         eatString [125]
+                0.00    0.00      99/146         emitByte [74]
+[64]     0.0    0.00    0.00     146         ByteBufferFill [64]
+                0.00    0.00     146/146         ByteBufferReserve [65]
+-----------------------------------------------
+                0.00    0.00     146/146         ByteBufferFill [64]
+[65]     0.0    0.00    0.00     146         ByteBufferReserve [65]
+                0.00    0.00      17/242         utilPowerOf2Ceil [50]
+                0.00    0.00      17/4283        defaultRealloc [26]
+                0.00    0.00      17/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00      47/146         eatString [125]
+                0.00    0.00      99/146         emitByte [74]
+[66]     0.0    0.00    0.00     146         ByteBufferWrite [66]
+-----------------------------------------------
+                0.00    0.00       2/130         registerModuleTerm [180]
+                0.00    0.00       3/130         registerModuleCompile [168]
+                0.00    0.00       7/130         registerModuleIO [16]
+                0.00    0.00       7/130         registerModuleDummy [171]
+                0.00    0.00       9/130         registerModuleHttp [172]
+                0.00    0.00      12/130         registerModuleTypes [182]
+                0.00    0.00      19/130         registerModuleSocket [178]
+                0.00    0.00      20/130         registerModuleZip [183]
+                0.00    0.00      20/130         registerModuleSsl [179]
+                0.00    0.00      31/130         registerModuleAsyncio [167]
+[67]     0.0    0.00    0.00     130         ClassAddMethod [67]
+                0.00    0.00     260/1984        ObjectBufferFill [28]
+                0.00    0.00     260/1984        ObjectBufferWrite [30]
+                0.00    0.00     260/1984        vmPushTempRef [32]
+                0.00    0.00     130/379         newFunction [46]
+                0.00    0.00     130/378         newClosure [47]
+                0.00    0.00     130/1984        vmPopTempRef [31]
+                0.00    0.00     130/176         ClosureBufferFill [55]
+                0.00    0.00     130/176         ClosureBufferWrite [57]
+                0.00    0.00     130/130         bindMethod [68]
+-----------------------------------------------
+                0.00    0.00     130/130         ClassAddMethod [67]
+[68]     0.0    0.00    0.00     130         bindMethod [68]
+                0.00    0.00     130/130         vmInvalidateInlineCaches [69]
+                0.00    0.00     130/590         newInternedStringLength [40]
+                0.00    0.00     130/1984        ObjectBufferFill [28]
+                0.00    0.00     130/1984        ObjectBufferWrite [30]
+                0.00    0.00     130/1984        vmPushTempRef [32]
+                0.00    0.00     130/152         mapGetStringKey [62]
+                0.00    0.00     130/1984        vmPopTempRef [31]
+                0.00    0.00     130/1115        VarBufferFill [35]
+                0.00    0.00     130/1112        VarBufferWrite [37]
+                0.00    0.00     130/208         mapSetStringKey [53]
+-----------------------------------------------
+                0.00    0.00     130/130         bindMethod [68]
+[69]     0.0    0.00    0.00     130         vmInvalidateInlineCaches [69]
+-----------------------------------------------
+                0.00    0.00       1/120         registerModuleSsl [179]
+                0.00    0.00       1/120         registerModuleTerm [180]
+                0.00    0.00       3/120         registerModuleZip [183]
+                0.00    0.00       3/120         registerModuleIO [16]
+                0.00    0.00      11/120         registerModuleDns [170]
+                0.00    0.00      21/120         registerModuleSocket [178]
+                0.00    0.00      80/120         _registerEnums [768]
+[70]     0.0    0.00    0.00     120         setAttribute [70]
+                0.00    0.00     120/151         newStringLength [63]
+                0.00    0.00     120/1984        ObjectBufferFill [28]
+                0.00    0.00     120/1984        ObjectBufferWrite [30]
+                0.00    0.00     120/1984        vmPushTempRef [32]
+                0.00    0.00     120/354         moduleSetGlobal [49]
+                0.00    0.00     120/120         varSetAttrib [71]
+                0.00    0.00     120/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00     120/120         setAttribute [70]
+[71]     0.0    0.00    0.00     120         varSetAttrib [71]
+-----------------------------------------------
+                0.00    0.00       3/119         registerModuleZip [183]
+                0.00    0.00       3/119         registerModuleIO [16]
+                0.00    0.00      11/119         registerModuleDns [170]
+                0.00    0.00      21/119         registerModuleSocket [178]
+                0.00    0.00      81/119         _registerEnums [768]
+[72]     0.0    0.00    0.00     119         setSlotNumber [72]
+                0.00    0.00     119/15000129     utilDoubleToBits [22]
+                0.00    0.00     119/15000129     doubleToVar [21]
+-----------------------------------------------
+                0.00    0.00     114/114         _mapFindEntry [765]
+[73]     0.0    0.00    0.00     114         varHashValue [73]
+-----------------------------------------------
+                0.00    0.00       1/99          emitAssignedOp [147]
+                0.00    0.00       2/99          lexToken <cycle 1> [8]
+                0.00    0.00       2/99          exprBinaryOp <cycle 1> [127]
+                0.00    0.00       3/99          emitStoreValue [126]
+                0.00    0.00       4/99          compile [6]
+                0.00    0.00       7/99          compilerPopLocals [111]
+                0.00    0.00       7/99          exprLiteral [9]
+                0.00    0.00       7/99          compileStatement [18]
+                0.00    0.00       8/99          exprName <cycle 1> [100]
+                0.00    0.00       9/99          compileForStatement <cycle 2> [20]
+                0.00    0.00      13/99          emitPushValue [103]
+                0.00    0.00      18/99          _compileCall <cycle 1> [767]
+                0.00    0.00      18/99          compileFunction [10]
+[74]     0.0    0.00    0.00      99         emitByte [74]
+                0.00    0.00      99/146         ByteBufferFill [64]
+                0.00    0.00      99/146         ByteBufferWrite [66]
+                0.00    0.00      99/456         UintBufferFill [43]
+                0.00    0.00      99/456         UintBufferWrite [45]
+-----------------------------------------------
+                0.00    0.00      11/82          eatNumber [115]
+                0.00    0.00      71/82          lexToken <cycle 1> [8]
+[75]     0.0    0.00    0.00      82         utilIsDigit [75]
+-----------------------------------------------
+                0.00    0.00      75/75          freeObject [33]
+[76]     0.0    0.00    0.00      75         ClosureBufferClear [76]
+                0.00    0.00      75/4283        defaultRealloc [26]
+                0.00    0.00      75/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00      75/75          newClass [78]
+[77]     0.0    0.00    0.00      75         ClosureBufferInit [77]
+-----------------------------------------------
+                0.00    0.00      18/75          NewClass [96]
+                0.00    0.00      57/75          initializeBuiltinClasses [148]
+[78]     0.0    0.00    0.00      75         newClass [78]
+                0.00    0.00     150/173         newMap [59]
+                0.00    0.00      75/4283        defaultRealloc [26]
+                0.00    0.00      75/4274        vmRealloc [27]
+                0.00    0.00      75/1675        varInitObject [34]
+                0.00    0.00      75/1984        ObjectBufferFill [28]
+                0.00    0.00      75/1984        ObjectBufferWrite [30]
+                0.00    0.00      75/1984        vmPushTempRef [32]
+                0.00    0.00      75/75          ClosureBufferInit [77]
+                0.00    0.00      75/1984        vmPopTempRef [31]
+                0.00    0.00      57/590         newInternedStringLength [40]
+                0.00    0.00      18/545         moduleAddString [41]
+                0.00    0.00      18/187         moduleAddConstant [54]
+                0.00    0.00      18/354         moduleSetGlobal [49]
+-----------------------------------------------
+                0.00    0.00       1/67          RunFileWithModule [2]
+                0.00    0.00       1/67          registerModuleDebug [169]
+                0.00    0.00       1/67          registerModuleRegex [177]
+                0.00    0.00       1/67          registerModuleZip [183]
+                0.00    0.00       1/67          registerModulePath [176]
+                0.00    0.00       1/67          registerModuleSocket [178]
+                0.00    0.00       1/67          registerModuleTime [181]
+                0.00    0.00       1/67          registerModuleIO [16]
+                0.00    0.00       1/67          registerModuleTypes [182]
+                0.00    0.00       1/67          registerModuleDns [170]
+                0.00    0.00       1/67          registerModuleHttp [172]
+                0.00    0.00       1/67          registerModuleDummy [171]
+                0.00    0.00       1/67          registerModuleOS [175]
+                0.00    0.00       1/67          registerModuleAsyncio [167]
+                0.00    0.00       1/67          registerModuleCompile [168]
+                0.00    0.00       1/67          registerModuleJson [173]
+                0.00    0.00       1/67          registerModuleSsl [179]
+                0.00    0.00       1/67          registerModuleMath [174]
+                0.00    0.00       1/67          registerModuleTerm [180]
+                0.00    0.00       2/67          initializeBuiltinModules [150]
+                0.00    0.00      46/67          initializeBuiltinClasses [148]
+[79]     0.0    0.00    0.00      67         mapSet [79]
+-----------------------------------------------
+                                   2             exprBinaryOp <cycle 1> [127]
+                                   5             exprName <cycle 1> [100]
+                                   6             _compileCall <cycle 1> [767]
+                0.00    0.00       1/82          compileForStatement <cycle 2> [20]
+                0.00    0.00       2/82          compileStatement [18]
+                0.00    0.00       4/82          compileFunction [10]
+                0.00    0.00       6/82          compile [6]
+                0.00    0.00      10/82          consumeEndStatement [19]
+                0.00    0.00      13/82          compileBlockBody <cycle 2> [12]
+[80]     0.0    0.00    0.00      49         matchLine <cycle 1> [80]
+                                  16             lexToken <cycle 1> [8]
+-----------------------------------------------
+                0.00    0.00       1/38          vmPrepareFiber [192]
+                0.00    0.00       1/38          vmRunFiber [3]
+                0.00    0.00      36/38          reserveSlots [84]
+[81]     0.0    0.00    0.00      38         vmEnsureStackSize [81]
+                0.00    0.00       1/242         utilPowerOf2Ceil [50]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00      18/36          NewModule [97]
+                0.00    0.00      18/36          NewClass [96]
+[82]     0.0    0.00    0.00      36         newHandle [82]
+                0.00    0.00      36/4283        defaultRealloc [26]
+                0.00    0.00      36/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/36          NewVM [13]
+                0.00    0.00       1/36          registerModuleZip [183]
+                0.00    0.00       1/36          registerModuleSocket [178]
+                0.00    0.00       1/36          registerModuleIO [16]
+                0.00    0.00       1/36          registerModuleHttp [172]
+                0.00    0.00       1/36          registerModuleDummy [171]
+                0.00    0.00       1/36          registerModuleCompile [168]
+                0.00    0.00       2/36          registerModuleTypes [182]
+                0.00    0.00       2/36          cleanupModuleTerm [145]
+                0.00    0.00       3/36          registerModuleSsl [179]
+                0.00    0.00       5/36          registerModuleAsyncio [167]
+                0.00    0.00      17/36          registerLibs [15]
+[83]     0.0    0.00    0.00      36         releaseHandle [83]
+-----------------------------------------------
+                0.00    0.00       1/36          registerModuleZip [183]
+                0.00    0.00       1/36          registerModuleIO [16]
+                0.00    0.00       1/36          registerModuleSsl [179]
+                0.00    0.00       1/36          _registerEnums [768]
+                0.00    0.00      11/36          registerModuleDns [170]
+                0.00    0.00      21/36          registerModuleSocket [178]
+[84]     0.0    0.00    0.00      36         reserveSlots [84]
+                0.00    0.00      36/38          vmEnsureStackSize [81]
+                0.00    0.00       1/2           newFiber [131]
+-----------------------------------------------
+                0.00    0.00       1/36          registerModuleZip [183]
+                0.00    0.00       1/36          registerModuleIO [16]
+                0.00    0.00       1/36          registerModuleSsl [179]
+                0.00    0.00       1/36          _registerEnums [768]
+                0.00    0.00      11/36          registerModuleDns [170]
+                0.00    0.00      21/36          registerModuleSocket [178]
+[85]     0.0    0.00    0.00      36         setSlotHandle [85]
+-----------------------------------------------
+                0.00    0.00      30/30          _mapFindEntry [765]
+[86]     0.0    0.00    0.00      30         isValuesEqual [86]
+                0.00    0.00      30/10275       isValuesSame [25]
+-----------------------------------------------
+                0.00    0.00       2/29          newFiber [131]
+                0.00    0.00       2/29          compile [6]
+                0.00    0.00       4/29          newFunction [46]
+                0.00    0.00      21/29          newContext [90]
+[87]     0.0    0.00    0.00      29         UintBufferInit [87]
+-----------------------------------------------
+                0.00    0.00       2/27          compile [6]
+                0.00    0.00      25/27          freeObject [33]
+[88]     0.0    0.00    0.00      27         UintBufferClear [88]
+                0.00    0.00      27/4283        defaultRealloc [26]
+                0.00    0.00      27/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/21          importScript [14]
+                0.00    0.00      20/21          newModuleInternal [94]
+[89]     0.0    0.00    0.00      21         initializeModule [89]
+                0.00    0.00      22/354         moduleSetGlobal [49]
+                0.00    0.00       1/151         newStringLength [63]
+                0.00    0.00       1/1984        ObjectBufferFill [28]
+                0.00    0.00       1/1984        ObjectBufferWrite [30]
+                0.00    0.00       1/1984        vmPushTempRef [32]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/21          RunFileWithModule [2]
+                0.00    0.00      20/21          newModuleInternal [94]
+[90]     0.0    0.00    0.00      21         newContext [90]
+                0.00    0.00      42/218         VarBufferInit [52]
+                0.00    0.00      21/4283        defaultRealloc [26]
+                0.00    0.00      21/4274        vmRealloc [27]
+                0.00    0.00      21/1675        varInitObject [34]
+                0.00    0.00      21/1984        ObjectBufferFill [28]
+                0.00    0.00      21/1984        ObjectBufferWrite [30]
+                0.00    0.00      21/1984        vmPushTempRef [32]
+                0.00    0.00      21/29          UintBufferInit [87]
+                0.00    0.00      21/173         newMap [59]
+                0.00    0.00      21/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/21          RunFileWithModule [2]
+                0.00    0.00      20/21          newModuleInternal [94]
+[91]     0.0    0.00    0.00      21         newModule [91]
+                0.00    0.00      21/4283        defaultRealloc [26]
+                0.00    0.00      21/4274        vmRealloc [27]
+                0.00    0.00      21/1675        varInitObject [34]
+-----------------------------------------------
+                0.00    0.00       1/21          RunFileWithModule [2]
+                0.00    0.00       1/21          registerModuleDebug [169]
+                0.00    0.00       1/21          registerModuleRegex [177]
+                0.00    0.00       1/21          registerModuleZip [183]
+                0.00    0.00       1/21          registerModulePath [176]
+                0.00    0.00       1/21          registerModuleSocket [178]
+                0.00    0.00       1/21          registerModuleTime [181]
+                0.00    0.00       1/21          registerModuleIO [16]
+                0.00    0.00       1/21          registerModuleTypes [182]
+                0.00    0.00       1/21          registerModuleDns [170]
+                0.00    0.00       1/21          registerModuleHttp [172]
+                0.00    0.00       1/21          registerModuleDummy [171]
+                0.00    0.00       1/21          registerModuleOS [175]
+                0.00    0.00       1/21          registerModuleAsyncio [167]
+                0.00    0.00       1/21          registerModuleCompile [168]
+                0.00    0.00       1/21          registerModuleJson [173]
+                0.00    0.00       1/21          registerModuleSsl [179]
+                0.00    0.00       1/21          registerModuleMath [174]
+                0.00    0.00       1/21          registerModuleTerm [180]
+                0.00    0.00       2/21          initializeBuiltinModules [150]
+[92]     0.0    0.00    0.00      21         vmRegisterModule [92]
+-----------------------------------------------
+                0.00    0.00      20/20          vmGetModule [95]
+[93]     0.0    0.00    0.00      20         mapGet [93]
+-----------------------------------------------
+                0.00    0.00       2/20          initializeBuiltinModules [150]
+                0.00    0.00      18/20          NewModule [97]
+[94]     0.0    0.00    0.00      20         newModuleInternal [94]
+                0.00    0.00      20/151         newStringLength [63]
+                0.00    0.00      20/1984        ObjectBufferFill [28]
+                0.00    0.00      20/1984        ObjectBufferWrite [30]
+                0.00    0.00      20/1984        vmPushTempRef [32]
+                0.00    0.00      20/21          newModule [91]
+                0.00    0.00      20/20          vmGetModule [95]
+                0.00    0.00      20/21          newContext [90]
+                0.00    0.00      20/1984        vmPopTempRef [31]
+                0.00    0.00      20/354         moduleSetGlobal [49]
+                0.00    0.00      20/21          initializeModule [89]
+-----------------------------------------------
+                0.00    0.00      20/20          newModuleInternal [94]
+[95]     0.0    0.00    0.00      20         vmGetModule [95]
+                0.00    0.00      20/152         mapGetStringKey [62]
+                0.00    0.00      20/20          mapGet [93]
+-----------------------------------------------
+                0.00    0.00       1/18          registerModuleZip [183]
+                0.00    0.00       1/18          registerModuleSocket [178]
+                0.00    0.00       1/18          registerModuleIO [16]
+                0.00    0.00       1/18          registerModuleHttp [172]
+                0.00    0.00       1/18          registerModuleDummy [171]
+                0.00    0.00       1/18          registerModuleCompile [168]
+                0.00    0.00       2/18          registerModuleTypes [182]
+                0.00    0.00       2/18          registerModuleTerm [180]
+                0.00    0.00       3/18          registerModuleSsl [179]
+                0.00    0.00       5/18          registerModuleAsyncio [167]
+[96]     0.0    0.00    0.00      18         NewClass [96]
+                0.00    0.00      18/75          newClass [78]
+                0.00    0.00      18/1984        ObjectBufferFill [28]
+                0.00    0.00      18/1984        ObjectBufferWrite [30]
+                0.00    0.00      18/1984        vmPushTempRef [32]
+                0.00    0.00      18/36          newHandle [82]
+                0.00    0.00      18/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/18          registerModuleDebug [169]
+                0.00    0.00       1/18          registerModuleRegex [177]
+                0.00    0.00       1/18          registerModuleZip [183]
+                0.00    0.00       1/18          registerModulePath [176]
+                0.00    0.00       1/18          registerModuleSocket [178]
+                0.00    0.00       1/18          registerModuleTime [181]
+                0.00    0.00       1/18          registerModuleIO [16]
+                0.00    0.00       1/18          registerModuleTypes [182]
+                0.00    0.00       1/18          registerModuleDns [170]
+                0.00    0.00       1/18          registerModuleHttp [172]
+                0.00    0.00       1/18          registerModuleDummy [171]
+                0.00    0.00       1/18          registerModuleOS [175]
+                0.00    0.00       1/18          registerModuleAsyncio [167]
+                0.00    0.00       1/18          registerModuleCompile [168]
+                0.00    0.00       1/18          registerModuleJson [173]
+                0.00    0.00       1/18          registerModuleSsl [179]
+                0.00    0.00       1/18          registerModuleMath [174]
+                0.00    0.00       1/18          registerModuleTerm [180]
+[97]     0.0    0.00    0.00      18         NewModule [97]
+                0.00    0.00      18/20          newModuleInternal [94]
+                0.00    0.00      18/1984        ObjectBufferFill [28]
+                0.00    0.00      18/1984        ObjectBufferWrite [30]
+                0.00    0.00      18/1984        vmPushTempRef [32]
+                0.00    0.00      18/36          newHandle [82]
+                0.00    0.00      18/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/18          registerModuleDebug [169]
+                0.00    0.00       1/18          registerModuleRegex [177]
+                0.00    0.00       1/18          registerModuleZip [183]
+                0.00    0.00       1/18          registerModulePath [176]
+                0.00    0.00       1/18          registerModuleSocket [178]
+                0.00    0.00       1/18          registerModuleTime [181]
+                0.00    0.00       1/18          registerModuleIO [16]
+                0.00    0.00       1/18          registerModuleTypes [182]
+                0.00    0.00       1/18          registerModuleDns [170]
+                0.00    0.00       1/18          registerModuleHttp [172]
+                0.00    0.00       1/18          registerModuleDummy [171]
+                0.00    0.00       1/18          registerModuleOS [175]
+                0.00    0.00       1/18          registerModuleAsyncio [167]
+                0.00    0.00       1/18          registerModuleCompile [168]
+                0.00    0.00       1/18          registerModuleJson [173]
+                0.00    0.00       1/18          registerModuleSsl [179]
+                0.00    0.00       1/18          registerModuleMath [174]
+                0.00    0.00       1/18          registerModuleTerm [180]
+[98]     0.0    0.00    0.00      18         registerModule [98]
+-----------------------------------------------
+                0.00    0.00      16/16          exprName <cycle 1> [100]
+[99]     0.0    0.00    0.00      16         compilerSearchName [99]
+                0.00    0.00      10/11815       moduleGetStringAt [24]
+                0.00    0.00       8/8           findUpvalue [108]
+                0.00    0.00       5/5           vmBuiltinExceptionIndexByName [113]
+-----------------------------------------------
+                                  16             lexToken <cycle 1> [8]
+[100]    0.0    0.00    0.00      16         exprName <cycle 1> [100]
+                0.00    0.00      16/16          compilerSearchName [99]
+                0.00    0.00      11/11          emitPushValue [103]
+                0.00    0.00       8/99          emitByte [74]
+                0.00    0.00       3/7           compilerAddVariable [109]
+                0.00    0.00       2/2           emitStoreValue [126]
+                0.00    0.00       1/545         moduleAddString [41]
+                0.00    0.00       1/1           emitAssignedOp [147]
+                0.00    0.00       1/3           compilerAddGlobalName [119]
+                                  16             matchAssignment <cycle 1> [101]
+                                  10             lexToken <cycle 1> [8]
+                                   5             matchLine <cycle 1> [80]
+-----------------------------------------------
+                                  16             exprName <cycle 1> [100]
+[101]    0.0    0.00    0.00      16         matchAssignment <cycle 1> [101]
+                                   5             lexToken <cycle 1> [8]
+-----------------------------------------------
+                0.00    0.00      15/15          initializeBuiltinClasses [148]
+[102]    0.0    0.00    0.00      15         getVarTypeName [102]
+                0.00    0.00      11/11          getVarObjType [105]
+-----------------------------------------------
+                0.00    0.00      11/11          exprName <cycle 1> [100]
+[103]    0.0    0.00    0.00      11         emitPushValue [103]
+                0.00    0.00      13/99          emitByte [74]
+-----------------------------------------------
+                0.00    0.00      11/11          initializeBuiltinClasses [148]
+[104]    0.0    0.00    0.00      11         getObjectTypeName [104]
+-----------------------------------------------
+                0.00    0.00      11/11          getVarTypeName [102]
+[105]    0.0    0.00    0.00      11         getVarObjType [105]
+-----------------------------------------------
+                0.00    0.00       9/9           main [1]
+[106]    0.0    0.00    0.00       9         ap_add [106]
+-----------------------------------------------
+                0.00    0.00       2/8           eatString [125]
+                0.00    0.00       2/8           compile [6]
+                0.00    0.00       4/8           freeObject [33]
+[107]    0.0    0.00    0.00       8         ByteBufferClear [107]
+                0.00    0.00       8/4283        defaultRealloc [26]
+                0.00    0.00       8/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       8/8           compilerSearchName [99]
+[108]    0.0    0.00    0.00       8         findUpvalue [108]
+-----------------------------------------------
+                0.00    0.00       1/7           compileFunction [10]
+                0.00    0.00       3/7           exprName <cycle 1> [100]
+                0.00    0.00       3/7           compileForStatement <cycle 2> [20]
+[109]    0.0    0.00    0.00       7         compilerAddVariable [109]
+                0.00    0.00       2/4283        defaultRealloc [26]
+                0.00    0.00       2/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       2/6           eatString [125]
+                0.00    0.00       4/6           newFunction [46]
+[110]    0.0    0.00    0.00       6         ByteBufferInit [110]
+-----------------------------------------------
+                0.00    0.00       1/6           compileForStatement <cycle 2> [20]
+                0.00    0.00       2/6           compileFunction [10]
+                0.00    0.00       3/6           compileBlockBody <cycle 2> [12]
+[111]    0.0    0.00    0.00       6         compilerPopLocals [111]
+                0.00    0.00       7/99          emitByte [74]
+-----------------------------------------------
+                0.00    0.00       2/5           moduleGetGlobalIndexByName [129]
+                0.00    0.00       3/5           ClearImportResolveCache [118]
+[112]    0.0    0.00    0.00       5         mapClear [112]
+-----------------------------------------------
+                0.00    0.00       5/5           compilerSearchName [99]
+[113]    0.0    0.00    0.00       5         vmBuiltinExceptionIndexByName [113]
+-----------------------------------------------
+                0.00    0.00       1/4           RunFileWithModule [2]
+                0.00    0.00       1/4           loadScript [153]
+                0.00    0.00       1/4           checkFileExists [143]
+                0.00    0.00       1/4           importScript [14]
+[114]    0.0    0.00    0.00       4         Realloc [114]
+-----------------------------------------------
+                0.00    0.00       1/4           _compileCall <cycle 1> [767]
+                0.00    0.00       1/4           compileStatement [18]
+                0.00    0.00       2/4           compileForStatement <cycle 2> [20]
+[115]    0.0    0.00    0.00       4         eatNumber [115]
+                0.00    0.00      11/82          utilIsDigit [75]
+                0.00    0.00       4/15000129     utilDoubleToBits [22]
+                0.00    0.00       4/15000129     doubleToVar [21]
+-----------------------------------------------
+                0.00    0.00       1/4           path_get_absolute [162]
+                0.00    0.00       1/4           resolvePath [185]
+                0.00    0.00       2/4           path_normalize [132]
+[116]    0.0    0.00    0.00       4         path_is_absolute [116]
+-----------------------------------------------
+                0.00    0.00       1/3           addScriptDirToSearchPath [141]
+                0.00    0.00       2/3           _registerSearchPaths [769]
+[117]    0.0    0.00    0.00       3         AddSearchPath [117]
+                0.00    0.00       3/151         newStringLength [63]
+                0.00    0.00       3/1984        ObjectBufferFill [28]
+                0.00    0.00       3/1984        ObjectBufferWrite [30]
+                0.00    0.00       3/1984        vmPushTempRef [32]
+                0.00    0.00       3/1115        VarBufferFill [35]
+                0.00    0.00       3/1112        VarBufferWrite [37]
+                0.00    0.00       3/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/3           addScriptDirToSearchPath [141]
+                0.00    0.00       2/3           _registerSearchPaths [769]
+[118]    0.0    0.00    0.00       3         ClearImportResolveCache [118]
+                0.00    0.00       3/5           mapClear [112]
+-----------------------------------------------
+                0.00    0.00       1/3           exprName <cycle 1> [100]
+                0.00    0.00       2/3           compileFunction [10]
+[119]    0.0    0.00    0.00       3         compilerAddGlobalName [119]
+                0.00    0.00       3/545         moduleAddString [41]
+                0.00    0.00       3/456         UintBufferFill [43]
+                0.00    0.00       3/456         UintBufferWrite [45]
+-----------------------------------------------
+                                   3             lexToken <cycle 1> [8]
+[120]    0.0    0.00    0.00       3         exprAttrib <cycle 1> [120]
+                0.00    0.00       3/545         moduleAddString [41]
+                                   6             lexToken <cycle 1> [8]
+                                   3             _compileCall <cycle 1> [767]
+-----------------------------------------------
+                0.00    0.00       3/3           lexToken <cycle 1> [8]
+[121]    0.0    0.00    0.00       3         exprCall [121]
+-----------------------------------------------
+                0.00    0.00       1/3           Arguments [135]
+                0.00    0.00       2/3           NewVM [13]
+[122]    0.0    0.00    0.00       3         newList [122]
+                0.00    0.00       3/4283        defaultRealloc [26]
+                0.00    0.00       3/4274        vmRealloc [27]
+                0.00    0.00       3/1984        ObjectBufferFill [28]
+                0.00    0.00       3/1984        ObjectBufferWrite [30]
+                0.00    0.00       3/1984        vmPushTempRef [32]
+                0.00    0.00       3/1675        varInitObject [34]
+                0.00    0.00       3/218         VarBufferInit [52]
+                0.00    0.00       3/1984        vmPopTempRef [31]
+                0.00    0.00       3/1115        VarBufferFill [35]
+-----------------------------------------------
+                0.00    0.00       1/2           main [1]
+                0.00    0.00       1/2           NewVM [13]
+[123]    0.0    0.00    0.00       2         NewConfiguration [123]
+-----------------------------------------------
+                0.00    0.00       1/2           registerModuleIO [16]
+                0.00    0.00       1/2           registerModuleCompile [168]
+[124]    0.0    0.00    0.00       2         RegisterBuiltinFn [124]
+                0.00    0.00       2/1984        ObjectBufferFill [28]
+                0.00    0.00       2/1984        ObjectBufferWrite [30]
+                0.00    0.00       2/1984        vmPushTempRef [32]
+                0.00    0.00       2/379         newFunction [46]
+                0.00    0.00       2/378         newClosure [47]
+-----------------------------------------------
+                0.00    0.00       1/2           _compileCall <cycle 1> [767]
+                0.00    0.00       1/2           compileFunction [10]
+[125]    0.0    0.00    0.00       2         eatString [125]
+                0.00    0.00      47/146         ByteBufferFill [64]
+                0.00    0.00      47/146         ByteBufferWrite [66]
+                0.00    0.00       2/6           ByteBufferInit [110]
+                0.00    0.00       2/151         newStringLength [63]
+                0.00    0.00       2/8           ByteBufferClear [107]
+-----------------------------------------------
+                0.00    0.00       2/2           exprName <cycle 1> [100]
+[126]    0.0    0.00    0.00       2         emitStoreValue [126]
+                0.00    0.00       3/99          emitByte [74]
+-----------------------------------------------
+                                   2             lexToken <cycle 1> [8]
+[127]    0.0    0.00    0.00       2         exprBinaryOp <cycle 1> [127]
+                0.00    0.00       2/99          emitByte [74]
+                                   4             lexToken <cycle 1> [8]
+                                   2             matchLine <cycle 1> [80]
+-----------------------------------------------
+                0.00    0.00       2/2           compile [6]
+[128]    0.0    0.00    0.00       2         moduleAddMain [128]
+                0.00    0.00       2/379         newFunction [46]
+                0.00    0.00       2/1984        ObjectBufferFill [28]
+                0.00    0.00       2/1984        ObjectBufferWrite [30]
+                0.00    0.00       2/1984        vmPushTempRef [32]
+                0.00    0.00       2/1984        vmPopTempRef [31]
+                0.00    0.00       2/378         newClosure [47]
+-----------------------------------------------
+                0.00    0.00       2/2           vmRunFiber [3]
+[129]    0.0    0.00    0.00       2         moduleGetGlobalIndexByName [129]
+                0.00    0.00      11/11815       moduleGetStringAt [24]
+                0.00    0.00      11/1115        VarBufferFill [35]
+                0.00    0.00      11/1112        VarBufferWrite [37]
+                0.00    0.00      11/208         mapSetStringKey [53]
+                0.00    0.00       2/152         mapGetStringKey [62]
+                0.00    0.00       2/5           mapClear [112]
+-----------------------------------------------
+                0.00    0.00       2/2           RunFileWithModule [2]
+[130]    0.0    0.00    0.00       2         nanotime [130]
+-----------------------------------------------
+                0.00    0.00       1/2           RunFileWithModule [2]
+                0.00    0.00       1/2           reserveSlots [84]
+[131]    0.0    0.00    0.00       2         newFiber [131]
+                0.00    0.00       5/4283        defaultRealloc [26]
+                0.00    0.00       5/4274        vmRealloc [27]
+                0.00    0.00       2/1675        varInitObject [34]
+                0.00    0.00       2/1984        ObjectBufferFill [28]
+                0.00    0.00       2/1984        ObjectBufferWrite [30]
+                0.00    0.00       2/1984        vmPushTempRef [32]
+                0.00    0.00       2/242         utilPowerOf2Ceil [50]
+                0.00    0.00       2/29          UintBufferInit [87]
+                0.00    0.00       2/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       2/2           resolvePath [185]
+[132]    0.0    0.00    0.00       2         path_normalize [132]
+                0.00    0.00       2/4           path_is_absolute [116]
+-----------------------------------------------
+                0.00    0.00       2/2           freeObject [33]
+[133]    0.0    0.00    0.00       2         vmFreeTryFrames [133]
+-----------------------------------------------
+                0.00    0.00       2/2           vmRunFiber [3]
+[134]    0.0    0.00    0.00       2         vmInterceptControl [134]
+-----------------------------------------------
+                0.00    0.00       1/1           registerModuleOS [175]
+[135]    0.0    0.00    0.00       1         Arguments [135]
+                0.00    0.00       2/151         newStringLength [63]
+                0.00    0.00       2/1115        VarBufferFill [35]
+                0.00    0.00       2/1112        VarBufferWrite [37]
+                0.00    0.00       1/3           newList [122]
+                0.00    0.00       1/1984        ObjectBufferFill [28]
+                0.00    0.00       1/1984        ObjectBufferWrite [30]
+                0.00    0.00       1/1984        vmPushTempRef [32]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[136]    0.0    0.00    0.00       1         FreeVM [136]
+                0.00    0.00    1677/4283        defaultRealloc [26]
+                0.00    0.00    1675/4274        vmRealloc [27]
+                0.00    0.00    1675/1675        freeObject [33]
+                0.00    0.00       1/1           cleanupModuleTerm [145]
+                0.00    0.00       1/1           cleanupLibs [144]
+                0.00    0.00       1/1           ObjectBufferClear [138]
+-----------------------------------------------
+                0.00    0.00       1/1           registerModuleIO [16]
+[137]    0.0    0.00    0.00       1         ModuleAddSource [137]
+-----------------------------------------------
+                0.00    0.00       1/1           FreeVM [136]
+[138]    0.0    0.00    0.00       1         ObjectBufferClear [138]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[139]    0.0    0.00    0.00       1         ObjectBufferInit [139]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[140]    0.0    0.00    0.00       1         RunFile [140]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[141]    0.0    0.00    0.00       1         addScriptDirToSearchPath [141]
+                0.00    0.00       1/1           utilResolvePath [191]
+                0.00    0.00       1/3           ClearImportResolveCache [118]
+                0.00    0.00       1/3           AddSearchPath [117]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[142]    0.0    0.00    0.00       1         ap_free [142]
+-----------------------------------------------
+                0.00    0.00       1/1           resolvePath [185]
+[143]    0.0    0.00    0.00       1         checkFileExists [143]
+                0.00    0.00       1/1           path_is_file [163]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4           Realloc [114]
+-----------------------------------------------
+                0.00    0.00       1/1           FreeVM [136]
+[144]    0.0    0.00    0.00       1         cleanupLibs [144]
+-----------------------------------------------
+                0.00    0.00       1/1           FreeVM [136]
+[145]    0.0    0.00    0.00       1         cleanupModuleTerm [145]
+                0.00    0.00       2/4283        defaultRealloc [26]
+                0.00    0.00       2/4274        vmRealloc [27]
+                0.00    0.00       2/36          releaseHandle [83]
+-----------------------------------------------
+                0.00    0.00       1/1           vmRunFiber [3]
+[146]    0.0    0.00    0.00       1         coreAssert [146]
+                0.00    0.00       1/1           toBool [189]
+-----------------------------------------------
+                0.00    0.00       1/1           exprName <cycle 1> [100]
+[147]    0.0    0.00    0.00       1         emitAssignedOp [147]
+                0.00    0.00       1/99          emitByte [74]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[148]    0.0    0.00    0.00       1         initializeBuiltinClasses [148]
+                0.00    0.00     147/1984        ObjectBufferFill [28]
+                0.00    0.00     147/1984        ObjectBufferWrite [30]
+                0.00    0.00     147/1984        vmPushTempRef [32]
+                0.00    0.00     146/1984        vmPopTempRef [31]
+                0.00    0.00      57/75          newClass [78]
+                0.00    0.00      55/379         newFunction [46]
+                0.00    0.00      55/378         newClosure [47]
+                0.00    0.00      46/176         ClosureBufferFill [55]
+                0.00    0.00      46/176         ClosureBufferWrite [57]
+                0.00    0.00      46/590         newInternedStringLength [40]
+                0.00    0.00      46/1115        VarBufferFill [35]
+                0.00    0.00      46/1112        VarBufferWrite [37]
+                0.00    0.00      46/208         mapSetStringKey [53]
+                0.00    0.00      46/67          mapSet [79]
+                0.00    0.00      15/15          getVarTypeName [102]
+                0.00    0.00      11/11          getObjectTypeName [104]
+-----------------------------------------------
+                0.00    0.00       1/1           register_builtins [184]
+[149]    0.0    0.00    0.00       1         initializeBuiltinFunctions [149]
+                0.00    0.00      25/379         newFunction [46]
+                0.00    0.00      25/1984        ObjectBufferFill [28]
+                0.00    0.00      25/1984        ObjectBufferWrite [30]
+                0.00    0.00      25/1984        vmPushTempRef [32]
+                0.00    0.00      25/378         newClosure [47]
+                0.00    0.00      24/1984        vmPopTempRef [31]
+-----------------------------------------------
+                0.00    0.00       1/1           register_builtins [184]
+[150]    0.0    0.00    0.00       1         initializeBuiltinModules [150]
+                0.00    0.00       7/1984        vmPopTempRef [31]
+                0.00    0.00       5/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/1984        ObjectBufferFill [28]
+                0.00    0.00       2/1984        ObjectBufferWrite [30]
+                0.00    0.00       2/1984        vmPushTempRef [32]
+                0.00    0.00       2/20          newModuleInternal [94]
+                0.00    0.00       2/1115        VarBufferFill [35]
+                0.00    0.00       2/1112        VarBufferWrite [37]
+                0.00    0.00       2/208         mapSetStringKey [53]
+                0.00    0.00       2/67          mapSet [79]
+                0.00    0.00       2/21          vmRegisterModule [92]
+                0.00    0.00       2/354         moduleSetGlobal [49]
+                0.00    0.00       1/1           newNativeClosure [157]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[151]    0.0    0.00    0.00       1         initializeCore [151]
+-----------------------------------------------
+                0.00    0.00       1/1           loadScript [153]
+[152]    0.0    0.00    0.00       1         is_regular_file [152]
+-----------------------------------------------
+                0.00    0.00       1/1           importScript [14]
+[153]    0.0    0.00    0.00       1         loadScript [153]
+                0.00    0.00       1/1           is_regular_file [152]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4           Realloc [114]
+                0.00    0.00       1/1           saynaa_bytecode_decode_header [186]
+                0.00    0.00       1/1           saynaa_bytecode_validate_header [187]
+-----------------------------------------------
+                0.00    0.00       1/1           RunFileWithModule [2]
+[154]    0.0    0.00    0.00       1         millitime [154]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[155]    0.0    0.00    0.00       1         netInitPlatform [155]
+-----------------------------------------------
+                0.00    0.00       1/1           importScript [14]
+[156]    0.0    0.00    0.00       1         newCompilerOptions [156]
+-----------------------------------------------
+                0.00    0.00       1/1           initializeBuiltinModules [150]
+[157]    0.0    0.00    0.00       1         newNativeClosure [157]
+                0.00    0.00       1/379         newFunction [46]
+                0.00    0.00       1/1984        ObjectBufferFill [28]
+                0.00    0.00       1/1984        ObjectBufferWrite [30]
+                0.00    0.00       1/1984        vmPushTempRef [32]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+                0.00    0.00       1/378         newClosure [47]
+-----------------------------------------------
+                0.00    0.00       1/1           varOpRange [17]
+[158]    0.0    0.00    0.00       1         newRange [158]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/1675        varInitObject [34]
+-----------------------------------------------
+                0.00    0.00       1/1           _registerSearchPaths [769]
+[159]    0.0    0.00    0.00       1         osGetExeFilePath [159]
+-----------------------------------------------
+                0.00    0.00       1/1           compileForStatement <cycle 2> [20]
+[160]    0.0    0.00    0.00       1         patchJump [160]
+-----------------------------------------------
+                0.00    0.00       1/1           _registerSearchPaths [769]
+[161]    0.0    0.00    0.00       1         path_dirname [161]
+-----------------------------------------------
+                0.00    0.00       1/1           resolvePath [185]
+[162]    0.0    0.00    0.00       1         path_get_absolute [162]
+                0.00    0.00       1/4           path_is_absolute [116]
+-----------------------------------------------
+                0.00    0.00       1/1           checkFileExists [143]
+[163]    0.0    0.00    0.00       1         path_is_file [163]
+-----------------------------------------------
+                0.00    0.00       1/1           resolvePath [185]
+[164]    0.0    0.00    0.00       1         path_join [164]
+-----------------------------------------------
+                0.00    0.00       1/1           _registerSearchPaths [769]
+[165]    0.0    0.00    0.00       1         path_separator [165]
+-----------------------------------------------
+                0.00    0.00       1/1           saynaa_bytecode_decode_header [186]
+[166]    0.0    0.00    0.00       1         read_u64_le [166]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[167]    0.0    0.00    0.00       1         registerModuleAsyncio [167]
+                0.00    0.00      31/1984        vmPopTempRef [31]
+                0.00    0.00      31/130         ClassAddMethod [67]
+                0.00    0.00       5/18          NewClass [96]
+                0.00    0.00       5/4283        defaultRealloc [26]
+                0.00    0.00       5/4274        vmRealloc [27]
+                0.00    0.00       5/36          releaseHandle [83]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[168]    0.0    0.00    0.00       1         registerModuleCompile [168]
+                0.00    0.00       4/1984        vmPopTempRef [31]
+                0.00    0.00       3/130         ClassAddMethod [67]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/2           RegisterBuiltinFn [124]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[169]    0.0    0.00    0.00       1         registerModuleDebug [169]
+                0.00    0.00       2/1984        vmPopTempRef [31]
+                0.00    0.00       2/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[170]    0.0    0.00    0.00       1         registerModuleDns [170]
+                0.00    0.00      12/1984        vmPopTempRef [31]
+                0.00    0.00      12/162         moduleAddFunctionInternal [60]
+                0.00    0.00      12/157         ModuleAddFunction [61]
+                0.00    0.00      11/36          reserveSlots [84]
+                0.00    0.00      11/36          setSlotHandle [85]
+                0.00    0.00      11/119         setSlotNumber [72]
+                0.00    0.00      11/120         setAttribute [70]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[171]    0.0    0.00    0.00       1         registerModuleDummy [171]
+                0.00    0.00      10/1984        vmPopTempRef [31]
+                0.00    0.00       7/130         ClassAddMethod [67]
+                0.00    0.00       3/162         moduleAddFunctionInternal [60]
+                0.00    0.00       3/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[172]    0.0    0.00    0.00       1         registerModuleHttp [172]
+                0.00    0.00      18/1984        vmPopTempRef [31]
+                0.00    0.00       9/162         moduleAddFunctionInternal [60]
+                0.00    0.00       9/157         ModuleAddFunction [61]
+                0.00    0.00       9/130         ClassAddMethod [67]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[173]    0.0    0.00    0.00       1         registerModuleJson [173]
+                0.00    0.00       2/1984        vmPopTempRef [31]
+                0.00    0.00       2/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[174]    0.0    0.00    0.00       1         registerModuleMath [174]
+                0.00    0.00      20/1984        vmPopTempRef [31]
+                0.00    0.00      20/162         moduleAddFunctionInternal [60]
+                0.00    0.00      20/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/15000129     utilDoubleToBits [22]
+                0.00    0.00       1/15000129     doubleToVar [21]
+                0.00    0.00       1/354         moduleSetGlobal [49]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[175]    0.0    0.00    0.00       1         registerModuleOS [175]
+                0.00    0.00      12/1984        vmPopTempRef [31]
+                0.00    0.00      12/162         moduleAddFunctionInternal [60]
+                0.00    0.00      12/157         ModuleAddFunction [61]
+                0.00    0.00       4/354         moduleSetGlobal [49]
+                0.00    0.00       2/151         newStringLength [63]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1           Arguments [135]
+                0.00    0.00       1/15000129     utilDoubleToBits [22]
+                0.00    0.00       1/15000129     doubleToVar [21]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[176]    0.0    0.00    0.00       1         registerModulePath [176]
+                0.00    0.00      13/1984        vmPopTempRef [31]
+                0.00    0.00      13/162         moduleAddFunctionInternal [60]
+                0.00    0.00      13/157         ModuleAddFunction [61]
+                0.00    0.00       1/1           _registerSearchPaths [769]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[177]    0.0    0.00    0.00       1         registerModuleRegex [177]
+                0.00    0.00      10/1984        vmPopTempRef [31]
+                0.00    0.00      10/162         moduleAddFunctionInternal [60]
+                0.00    0.00      10/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[178]    0.0    0.00    0.00       1         registerModuleSocket [178]
+                0.00    0.00      21/1984        vmPopTempRef [31]
+                0.00    0.00      21/36          reserveSlots [84]
+                0.00    0.00      21/36          setSlotHandle [85]
+                0.00    0.00      21/119         setSlotNumber [72]
+                0.00    0.00      21/120         setAttribute [70]
+                0.00    0.00      19/130         ClassAddMethod [67]
+                0.00    0.00       2/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[179]    0.0    0.00    0.00       1         registerModuleSsl [179]
+                0.00    0.00      22/1984        vmPopTempRef [31]
+                0.00    0.00      20/130         ClassAddMethod [67]
+                0.00    0.00       3/18          NewClass [96]
+                0.00    0.00       3/4283        defaultRealloc [26]
+                0.00    0.00       3/4274        vmRealloc [27]
+                0.00    0.00       3/36          releaseHandle [83]
+                0.00    0.00       2/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/36          reserveSlots [84]
+                0.00    0.00       1/36          setSlotHandle [85]
+                0.00    0.00       1/1           setSlotBool [188]
+                0.00    0.00       1/120         setAttribute [70]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[180]    0.0    0.00    0.00       1         registerModuleTerm [180]
+                0.00    0.00      61/1984        vmPopTempRef [31]
+                0.00    0.00      59/162         moduleAddFunctionInternal [60]
+                0.00    0.00      59/157         ModuleAddFunction [61]
+                0.00    0.00       2/18          NewClass [96]
+                0.00    0.00       2/130         ClassAddMethod [67]
+                0.00    0.00       1/120         setAttribute [70]
+                0.00    0.00       1/1           _registerEnums [768]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[181]    0.0    0.00    0.00       1         registerModuleTime [181]
+                0.00    0.00       4/1984        vmPopTempRef [31]
+                0.00    0.00       4/162         moduleAddFunctionInternal [60]
+                0.00    0.00       4/157         ModuleAddFunction [61]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[182]    0.0    0.00    0.00       1         registerModuleTypes [182]
+                0.00    0.00      14/1984        vmPopTempRef [31]
+                0.00    0.00      12/130         ClassAddMethod [67]
+                0.00    0.00       2/162         moduleAddFunctionInternal [60]
+                0.00    0.00       2/157         ModuleAddFunction [61]
+                0.00    0.00       2/18          NewClass [96]
+                0.00    0.00       2/4283        defaultRealloc [26]
+                0.00    0.00       2/4274        vmRealloc [27]
+                0.00    0.00       2/36          releaseHandle [83]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+-----------------------------------------------
+                0.00    0.00       1/1           registerLibs [15]
+[183]    0.0    0.00    0.00       1         registerModuleZip [183]
+                0.00    0.00      21/1984        vmPopTempRef [31]
+                0.00    0.00      20/130         ClassAddMethod [67]
+                0.00    0.00       3/119         setSlotNumber [72]
+                0.00    0.00       3/120         setAttribute [70]
+                0.00    0.00       1/18          NewModule [97]
+                0.00    0.00       1/18          NewClass [96]
+                0.00    0.00       1/162         moduleAddFunctionInternal [60]
+                0.00    0.00       1/157         ModuleAddFunction [61]
+                0.00    0.00       1/36          reserveSlots [84]
+                0.00    0.00       1/36          setSlotHandle [85]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/208         mapSetStringKey [53]
+                0.00    0.00       1/67          mapSet [79]
+                0.00    0.00       1/21          vmRegisterModule [92]
+                0.00    0.00       1/18          registerModule [98]
+                0.00    0.00       1/4283        defaultRealloc [26]
+                0.00    0.00       1/4274        vmRealloc [27]
+                0.00    0.00       1/36          releaseHandle [83]
+-----------------------------------------------
+                0.00    0.00       1/1           NewVM [13]
+[184]    0.0    0.00    0.00       1         register_builtins [184]
+                0.00    0.00       1/1984        vmPopTempRef [31]
+                0.00    0.00       1/1           initializeBuiltinFunctions [149]
+                0.00    0.00       1/1115        VarBufferFill [35]
+                0.00    0.00       1/1112        VarBufferWrite [37]
+                0.00    0.00       1/1           initializeBuiltinModules [150]
+-----------------------------------------------
+                0.00    0.00       1/1           RunFileWithModule [2]
+[185]    0.0    0.00    0.00       1         resolvePath [185]
+                0.00    0.00       2/2           path_normalize [132]
+                0.00    0.00       1/4           path_is_absolute [116]
+                0.00    0.00       1/1           checkFileExists [143]
+                0.00    0.00       1/1           path_join [164]
+                0.00    0.00       1/1           path_get_absolute [162]
+-----------------------------------------------
+                0.00    0.00       1/1           loadScript [153]
+[186]    0.0    0.00    0.00       1         saynaa_bytecode_decode_header [186]
+                0.00    0.00       1/1           read_u64_le [166]
+-----------------------------------------------
+                0.00    0.00       1/1           loadScript [153]
+[187]    0.0    0.00    0.00       1         saynaa_bytecode_validate_header [187]
+-----------------------------------------------
+                0.00    0.00       1/1           registerModuleSsl [179]
+[188]    0.0    0.00    0.00       1         setSlotBool [188]
+-----------------------------------------------
+                0.00    0.00       1/1           coreAssert [146]
+[189]    0.0    0.00    0.00       1         toBool [189]
+-----------------------------------------------
+                0.00    0.00       1/1           main [1]
+[190]    0.0    0.00    0.00       1         utilIsAtTy [190]
+-----------------------------------------------
+                0.00    0.00       1/1           addScriptDirToSearchPath [141]
+[191]    0.0    0.00    0.00       1         utilResolvePath [191]
+-----------------------------------------------
+                0.00    0.00       1/1           RunFileWithModule [2]
+[192]    0.0    0.00    0.00       1         vmPrepareFiber [192]
+                0.00    0.00       1/38          vmEnsureStackSize [81]
+-----------------------------------------------
+                0.00    0.00       1/1           RunFileWithModule [2]
+[193]    0.0    0.00    0.00       1         vmResetExecutionStatus [193]
+-----------------------------------------------
+                0.00    0.00     133/341         mapGetStringKey [62]
+                0.00    0.00     208/341         mapSetStringKey [53]
+[764]    0.0    0.00    0.00     341         _mapFindStringEntry [764]
+-----------------------------------------------
+                0.00    0.00     114/114         _mapResize [766]
+[765]    0.0    0.00    0.00     114         _mapFindEntry [765]
+                0.00    0.00     114/114         varHashValue [73]
+                0.00    0.00      30/30          isValuesEqual [86]
+-----------------------------------------------
+                0.00    0.00      45/45          mapSetStringKey [53]
+[766]    0.0    0.00    0.00      45         _mapResize [766]
+                0.00    0.00     114/114         _mapFindEntry [765]
+                0.00    0.00      45/4283        defaultRealloc [26]
+                0.00    0.00      45/4274        vmRealloc [27]
+-----------------------------------------------
+                                   3             lexToken <cycle 1> [8]
+                                   3             exprAttrib <cycle 1> [120]
+[767]    0.0    0.00    0.00       6         _compileCall <cycle 1> [767]
+                0.00    0.00      18/99          emitByte [74]
+                0.00    0.00       1/4           eatNumber [115]
+                0.00    0.00       1/2           eatString [125]
+                                  13             lexToken <cycle 1> [8]
+                                   6             matchLine <cycle 1> [80]
+-----------------------------------------------
+                0.00    0.00       1/1           registerModuleTerm [180]
+[768]    0.0    0.00    0.00       1         _registerEnums [768]
+                0.00    0.00      81/119         setSlotNumber [72]
+                0.00    0.00      80/120         setAttribute [70]
+                0.00    0.00       1/36          setSlotHandle [85]
+                0.00    0.00       1/36          reserveSlots [84]
+-----------------------------------------------
+                0.00    0.00       1/1           registerModulePath [176]
+[769]    0.0    0.00    0.00       1         _registerSearchPaths [769]
+                0.00    0.00       2/3           ClearImportResolveCache [118]
+                0.00    0.00       2/3           AddSearchPath [117]
+                0.00    0.00       1/1           path_separator [165]
+                0.00    0.00       1/1           osGetExeFilePath [159]
+                0.00    0.00       1/1           path_dirname [161]
+-----------------------------------------------
+
+ This table describes the call tree of the program, and was sorted by
+ the total amount of time spent in each function and its children.
+
+ Each entry in this table consists of several lines.  The line with the
+ index number at the left hand margin lists the current function.
+ The lines above it list the functions that called this function,
+ and the lines below it list the functions this one called.
+ This line lists:
+     index	A unique number given to each element of the table.
+		Index numbers are sorted numerically.
+		The index number is printed next to every function name so
+		it is easier to look up where the function is in the table.
+
+     % time	This is the percentage of the `total' time that was spent
+		in this function and its children.  Note that due to
+		different viewpoints, functions excluded by options, etc,
+		these numbers will NOT add up to 100%.
+
+     self	This is the total amount of time spent in this function.
+
+     children	This is the total amount of time propagated into this
+		function by its children.
+
+     called	This is the number of times the function was called.
+		If the function called itself recursively, the number
+		only includes non-recursive calls, and is followed by
+		a `+' and the number of recursive calls.
+
+     name	The name of the current function.  The index number is
+		printed after it.  If the function is a member of a
+		cycle, the cycle number is printed between the
+		function's name and the index number.
+
+
+ For the function's parents, the fields have the following meanings:
+
+     self	This is the amount of time that was propagated directly
+		from the function into this parent.
+
+     children	This is the amount of time that was propagated from
+		the function's children into this parent.
+
+     called	This is the number of times this parent called the
+		function `/' the total number of times the function
+		was called.  Recursive calls to the function are not
+		included in the number after the `/'.
+
+     name	This is the name of the parent.  The parent's index
+		number is printed after it.  If the parent is a
+		member of a cycle, the cycle number is printed between
+		the name and the index number.
+
+ If the parents of the function cannot be determined, the word
+ `<spontaneous>' is printed in the `name' field, and all the other
+ fields are blank.
+
+ For the function's children, the fields have the following meanings:
+
+     self	This is the amount of time that was propagated directly
+		from the child into the function.
+
+     children	This is the amount of time that was propagated from the
+		child's children to the function.
+
+     called	This is the number of times the function called
+		this child `/' the total number of times the child
+		was called.  Recursive calls by the child are not
+		listed in the number after the `/'.
+
+     name	This is the name of the child.  The child's index
+		number is printed after it.  If the child is a
+		member of a cycle, the cycle number is printed
+		between the name and the index number.
+
+ If there are any cycles (circles) in the call graph, there is an
+ entry for the cycle-as-a-whole.  This entry shows who called the
+ cycle (as parents) and the members of the cycle (as children.)
+ The `+' recursive calls entry shows the number of function calls that
+ were internal to the cycle, and the calls entry for each member shows,
+ for that member, how many times it was called from other members of
+ the cycle.
+
+Copyright (C) 2012-2024 Free Software Foundation, Inc.
+
+Copying and distribution of this file, with or without modification,
+are permitted in any medium without royalty provided the copyright
+notice and this notice are preserved.
+
+Index by function name
+
+ [117] AddSearchPath         [115] eatNumber             [164] path_join
+ [135] Arguments             [125] eatString             [132] path_normalize
+ [107] ByteBufferClear       [147] emitAssignedOp        [165] path_separator
+  [64] ByteBufferFill         [74] emitByte              [166] read_u64_le
+ [110] ByteBufferInit        [103] emitPushValue          [15] registerLibs
+  [65] ByteBufferReserve     [126] emitStoreValue         [98] registerModule
+  [66] ByteBufferWrite       [120] exprAttrib            [167] registerModuleAsyncio
+  [67] ClassAddMethod        [127] exprBinaryOp          [168] registerModuleCompile
+ [118] ClearImportResolveCache [121] exprCall            [169] registerModuleDebug
+  [76] ClosureBufferClear      [9] exprLiteral           [170] registerModuleDns
+  [55] ClosureBufferFill     [100] exprName              [171] registerModuleDummy
+  [77] ClosureBufferInit     [108] findUpvalue           [172] registerModuleHttp
+  [56] ClosureBufferReserve   [33] freeObject             [16] registerModuleIO
+  [57] ClosureBufferWrite    [104] getObjectTypeName     [173] registerModuleJson
+ [136] FreeVM                [105] getVarObjType         [174] registerModuleMath
+  [61] ModuleAddFunction     [102] getVarTypeName        [175] registerModuleOS
+ [137] ModuleAddSource        [14] importScript          [176] registerModulePath
+  [96] NewClass              [148] initializeBuiltinClasses [177] registerModuleRegex
+ [123] NewConfiguration      [149] initializeBuiltinFunctions [178] registerModuleSocket
+  [97] NewModule             [150] initializeBuiltinModules [179] registerModuleSsl
+  [13] NewVM                 [151] initializeCore        [180] registerModuleTerm
+ [138] ObjectBufferClear      [89] initializeModule      [181] registerModuleTime
+  [28] ObjectBufferFill       [86] isValuesEqual         [182] registerModuleTypes
+ [139] ObjectBufferInit       [25] isValuesSame          [183] registerModuleZip
+  [29] ObjectBufferReserve   [152] is_regular_file       [184] register_builtins
+  [30] ObjectBufferWrite       [8] lexToken               [83] releaseHandle
+ [114] Realloc               [153] loadScript             [84] reserveSlots
+ [124] RegisterBuiltinFn     [112] mapClear              [185] resolvePath
+ [140] RunFile                [93] mapGet                [186] saynaa_bytecode_decode_header
+   [2] RunFileWithModule      [62] mapGetStringKey       [187] saynaa_bytecode_validate_header
+  [88] UintBufferClear        [79] mapSet                 [70] setAttribute
+  [43] UintBufferFill         [53] mapSetStringKey       [188] setSlotBool
+  [87] UintBufferInit        [101] matchAssignment        [85] setSlotHandle
+  [44] UintBufferReserve      [80] matchLine              [72] setSlotNumber
+  [45] UintBufferWrite       [154] millitime             [189] toBool
+  [51] VarBufferClear         [54] moduleAddConstant       [5] utilDoubleFromBits
+  [35] VarBufferFill          [60] moduleAddFunctionInternal [22] utilDoubleToBits
+  [52] VarBufferInit         [128] moduleAddMain          [39] utilHashStringLength
+  [36] VarBufferReserve       [41] moduleAddString       [190] utilIsAtTy
+  [37] VarBufferWrite         [48] moduleGetGlobalIndex   [75] utilIsDigit
+ [767] _compileCall          [129] moduleGetGlobalIndexByName [58] utilIsName
+ [765] _mapFindEntry          [24] moduleGetStringAt      [50] utilPowerOf2Ceil
+ [764] _mapFindStringEntry    [49] moduleSetGlobal       [191] utilResolvePath
+ [766] _mapResize            [130] nanotime               [73] varHashValue
+ [768] _registerEnums        [155] netInitPlatform        [34] varInitObject
+ [769] _registerSearchPaths   [78] newClass                [4] varIterate
+ [141] addScriptDirToSearchPath [47] newClosure           [17] varOpRange
+ [106] ap_add                [156] newCompilerOptions     [71] varSetAttrib
+ [142] ap_free                [90] newContext             [23] varToDouble
+  [68] bindMethod            [131] newFiber              [113] vmBuiltinExceptionIndexByName
+ [143] checkFileExists        [46] newFunction            [81] vmEnsureStackSize
+ [144] cleanupLibs            [82] newHandle              [38] vmFindInternedString
+ [145] cleanupModuleTerm      [40] newInternedStringLength [133] vmFreeTryFrames
+   [6] compile               [122] newList                [95] vmGetModule
+  [12] compileBlockBody       [59] newMap                [134] vmInterceptControl
+  [20] compileForStatement    [91] newModule              [42] vmInternString
+  [10] compileFunction        [94] newModuleInternal      [69] vmInvalidateInlineCaches
+  [18] compileStatement      [157] newNativeClosure       [31] vmPopTempRef
+ [119] compilerAddGlobalName [158] newRange              [192] vmPrepareFiber
+ [109] compilerAddVariable    [63] newStringLength        [32] vmPushTempRef
+ [111] compilerPopLocals     [159] osGetExeFilePath       [27] vmRealloc
+  [99] compilerSearchName    [160] patchJump              [92] vmRegisterModule
+  [19] consumeEndStatement   [161] path_dirname          [193] vmResetExecutionStatus
+ [146] coreAssert            [162] path_get_absolute       [3] vmRunFiber
+  [26] defaultRealloc        [116] path_is_absolute        [7] <cycle 1>
+  [21] doubleToVar           [163] path_is_file           [11] <cycle 2>

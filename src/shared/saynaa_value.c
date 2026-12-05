@@ -1940,6 +1940,37 @@ uint32_t moduleSetGlobal(VM* vm, Module* module, const char* name, uint32_t leng
   return module->context->globals.count - 1;
 }
 
+uint32_t moduleSetGlobalByName(VM* vm, Module* module, String* name, Var value) {
+  ASSERT(vm != NULL && module != NULL && name != NULL, OOPS);
+  ASSERT(!IS_UNDEF(value), OOPS);
+
+  vmPushTempRef(vm, &name->_super);
+  if (IS_OBJ(value))
+    vmPushTempRef(vm, AS_OBJ(value));
+
+  int g_index = moduleGetGlobalIndexByName(vm, module, name);
+  if (g_index != -1) {
+    ASSERT(g_index < (int) module->context->globals.count, OOPS);
+    module->context->globals.data[g_index] = value;
+    module->context->global_lookup_name_cache = name;
+    module->context->global_lookup_index_cache = g_index;
+  } else {
+    int name_index = 0;
+    moduleAddString(module, vm, name->data, name->length, &name_index);
+    UintBufferWrite(&module->context->global_names, vm, (uint32_t) name_index);
+    VarBufferWrite(&module->context->globals, vm, value);
+    module->context->global_indices_dirty = true;
+    module->context->global_lookup_name_cache = NULL;
+    module->context->global_lookup_index_cache = -1;
+    g_index = (int) module->context->globals.count - 1;
+  }
+
+  if (IS_OBJ(value))
+    vmPopTempRef(vm);
+  vmPopTempRef(vm);
+  return (uint32_t) g_index;
+}
+
 int moduleGetGlobalIndex(Module* module, const char* name, uint32_t length) {
   for (uint32_t i = 0; i < module->context->global_names.count; i++) {
     uint32_t name_index = module->context->global_names.data[i];
