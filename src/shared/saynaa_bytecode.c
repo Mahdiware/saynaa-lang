@@ -6,16 +6,12 @@
 #include "saynaa_bytecode.h"
 
 #include "../runtime/saynaa_core.h"
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_vm.h"
 #include "../utils/saynaa_utils.h"
+#include "saynaa_decode.h"
 
 #include <stdio.h>
-
-static uint8_t kOpcodeParamSizes[] = {
-#define OPCODE(name, params, stack) params,
-#include "saynaa_opcodes.h"
-#undef OPCODE
-};
 
 typedef struct {
   Function** data;
@@ -61,31 +57,292 @@ static Result remapOpcodeIndex(uint8_t* args, const uint32_t* remap, uint32_t re
   return RESULT_SUCCESS;
 }
 
+typedef struct {
+  VM* vm;
+  const SaynaaDecodeContext* ctx;
+  uint64_t* targets;
+  uint32_t target_count;
+  uint32_t target_capacity;
+} BytecodeValidation;
+
+static uint16_t validationShort(const uint8_t* code, uint32_t at) {
+  return (uint16_t) ((code[at] << 8) | code[at + 1]);
+}
+
+// Maps a serialized constant index to the index used by the module. While a
+// payload is deserialized into a module that already has constants, operand
+// indices refer to the payload's constant table and must go through [remap].
+static bool validationResolveConstant(const SaynaaDecodeContext* ctx, uint16_t index,
+                                      uint32_t* resolved) {
+  if (ctx != NULL && ctx->remap != NULL) {
+    if (index >= ctx->remap_count)
+      return false;
+    *resolved = ctx->remap[index];
+  } else {
+    *resolved = index;
+  }
+  return true;
+}
+
+static Result validationAddTarget(BytecodeValidation* validation, SaynaaTarget target) {
+  // A 0xffff finally offset means "no finally block" and is not a jump that
+  // needs a boundary check.
+  if (target.absent)
+    return RESULT_SUCCESS;
+  if (!target.valid)
+    return RESULT_BYTECODE_INVALID_FORMAT;
+
+  if (validation->target_count == validation->target_capacity) {
+    uint32_t capacity = (validation->target_capacity == 0)
+                            ? 16u : validation->target_capacity * 2u;
+    uint64_t* next = (uint64_t*) vmRealloc(
+        validation->vm, validation->targets,
+        sizeof(uint64_t) * validation->target_capacity,
+        sizeof(uint64_t) * capacity);
+    if (next == NULL)
+      return RESULT_BYTECODE_IO_ERROR;
+    validation->targets = next;
+    validation->target_capacity = capacity;
+  }
+  validation->targets[validation->target_count++] = target.target;
+  return RESULT_SUCCESS;
+}
+
+// Check that a constant operand is in range and, when [object_type] is not
+// negative, that it points at the expected object kind.
+static Result validationConstant(const BytecodeValidation* validation, uint16_t index,
+                                 int object_type) {
+  const Module* module = validation->ctx->module;
+  if (module == NULL || module->context == NULL)
+    return RESULT_BYTECODE_INVALID_ARGUMENT;
+
+  uint32_t resolved = 0;
+  if (!validationResolveConstant(validation->ctx, index, &resolved)
+      || resolved >= module->context->constants.count) {
+    return RESULT_BYTECODE_INVALID_FORMAT;
+  }
+  if (object_type >= 0) {
+    Var constant = module->context->constants.data[resolved];
+    if (!IS_OBJ_TYPE(constant, object_type))
+      return RESULT_BYTECODE_INVALID_FORMAT;
+  }
+  return RESULT_SUCCESS;
+}
+
+// Semantic operand checks. The decoder has already verified that every
+// operand byte is inside the code buffer, so it is safe to read them here.
+static Result validationOperands(const BytecodeValidation* validation,
+                                 const Function* fn, const uint8_t* code,
+                                 const SaynaaInstruction* insn) {
+  VM* vm = validation->vm;
+  const uint8_t* op = code + insn->operand_at;
+  int stack_size = fn->fn->stack_size;
+  if (stack_size < 0)
+    return RESULT_BYTECODE_INVALID_FORMAT;
+
+  switch ((Opcode) insn->opcode) {
+    case OP_PUSH_CONSTANT:
+      return validationConstant(validation, validationShort(op, 0), -1);
+
+    case OP_PUSH_GLOBAL_NAME:
+    case OP_STORE_GLOBAL_NAME:
+    case OP_IMPORT:
+    case OP_IMPORT_WILDCARD:
+    case OP_GET_ATTRIB:
+    case OP_GET_ATTRIB_KEEP:
+    case OP_SET_ATTRIB:
+      return validationConstant(validation, validationShort(op, 0), OBJ_STRING);
+
+    case OP_CREATE_CLASS:
+      return validationConstant(validation, validationShort(op, 0), OBJ_CLASS);
+
+    case OP_METHOD_CALL:
+    case OP_SUPER_CALL:
+      // argc is a single byte, so MAX_ARGC is implied; only stack_size needs
+      // an explicit check.
+      if (op[0] > stack_size)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      return validationConstant(validation, validationShort(op, 1), OBJ_STRING);
+
+    case OP_CALL:
+    case OP_TAIL_CALL:
+      // argc is a single byte, so MAX_ARGC is implied; only stack_size needs
+      // an explicit check.
+      if (op[0] > stack_size)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_LOCAL_N:
+    case OP_STORE_LOCAL_N:
+      if (validationShort(op, 0) >= (uint16_t) stack_size)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_UPVALUE:
+    case OP_STORE_UPVALUE:
+      if (fn->upvalue_count < 0
+          || validationShort(op, 0) >= (uint16_t) fn->upvalue_count) {
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      }
+      break;
+
+    case OP_PUSH_LIST:
+      if (validationShort(op, 0) > (uint16_t) stack_size)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_BUILTIN_FN:
+      if (op[0] >= vm->builtins_count)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_BUILTIN_TY:
+      if (op[0] >= vINSTANCE)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_BUILTIN_EXC:
+      if (op[0] >= vBUILTIN_EXCEPTION_COUNT)
+        return RESULT_BYTECODE_INVALID_FORMAT;
+      break;
+
+    case OP_PUSH_CLOSURE:
+      {
+        Result status = validationConstant(validation, validationShort(op, 0), OBJ_FUNC);
+        if (status != RESULT_SUCCESS)
+          return status;
+
+        // The decoder resolved the referenced function and sized its upvalue
+        // descriptor table. Validate each descriptor before the VM uses it.
+        uint32_t count = (uint32_t) insn->closure_upvalues;
+        for (uint32_t i = 0; i < count; i++) {
+          const uint8_t* descriptor = op + 2u + 3u * i;
+          uint16_t index = validationShort(descriptor, 1);
+          if (descriptor[0] > 1)
+            return RESULT_BYTECODE_INVALID_FORMAT;
+          if (descriptor[0] == 1) {
+            if (index >= (uint16_t) stack_size)
+              return RESULT_BYTECODE_INVALID_FORMAT;
+          } else if (fn->upvalue_count < 0 || index >= (uint16_t) fn->upvalue_count) {
+            return RESULT_BYTECODE_INVALID_FORMAT;
+          }
+        }
+      }
+      break;
+
+    default:
+      break;
+  }
+  return RESULT_SUCCESS;
+}
+
+// Validate externally supplied bytecode before it can reach the interpreter.
+//
+// Pass one decodes every instruction with the shared decoder, builds a map of
+// valid instruction boundaries and collects all jump targets (including the
+// exception handlers, finally and after offsets of PUSH_TRY). Pass two checks
+// that every target lands on a decoded instruction boundary. This rejects
+// jumps into the middle of an operand instead of letting the interpreter
+// resume at an arbitrary byte.
+static Result validateFunctionOpcodes(VM* vm, Function* fn,
+                                      const SaynaaDecodeContext* ctx) {
+  if (fn == NULL || fn->fn == NULL || ctx == NULL)
+    return RESULT_BYTECODE_INVALID_ARGUMENT;
+
+  uint8_t* code = fn->fn->opcodes.data;
+  uint32_t count = fn->fn->opcodes.count;
+
+  // An empty instruction stream would make the interpreter read past the end
+  // of the code buffer on its first DISPATCH().
+  if (code == NULL || count == 0)
+    return RESULT_BYTECODE_INVALID_FORMAT;
+
+  uint8_t* boundary = (uint8_t*) vmRealloc(vm, NULL, 0, (size_t) count + 1u);
+  if (boundary == NULL)
+    return RESULT_BYTECODE_IO_ERROR;
+  memset(boundary, 0, (size_t) count + 1u);
+  boundary[0] = 1;
+
+  BytecodeValidation validation = {vm, ctx, NULL, 0, 0};
+  Result status = RESULT_SUCCESS;
+  uint32_t ip = 0;
+
+  while (ip < count) {
+    SaynaaInstruction insn;
+    status = saynaa_decode_instruction(code, count, ip, ctx, &insn);
+    if (status != RESULT_SUCCESS)
+      goto done;
+    boundary[ip] = 1;
+
+    status = validationOperands(&validation, fn, code, &insn);
+    if (status != RESULT_SUCCESS)
+      goto done;
+
+    if (insn.has_jump) {
+      status = validationAddTarget(&validation, saynaa_jump_target(&insn));
+      if (status != RESULT_SUCCESS)
+        goto done;
+    } else if (insn.is_push_try) {
+      for (uint32_t i = 0; i < insn.catch_count; i++) {
+        status = validationAddTarget(
+            &validation, saynaa_try_target(code, &insn, SAYNAA_TRY_CATCH, i));
+        if (status != RESULT_SUCCESS)
+          goto done;
+      }
+      status = validationAddTarget(
+          &validation, saynaa_try_target(code, &insn, SAYNAA_TRY_FINALLY, 0));
+      if (status != RESULT_SUCCESS)
+        goto done;
+      status = validationAddTarget(
+          &validation, saynaa_try_target(code, &insn, SAYNAA_TRY_AFTER, 0));
+      if (status != RESULT_SUCCESS)
+        goto done;
+    }
+
+    // The decoder bounds-checked the whole instruction, so this cannot wrap.
+    ip = insn.offset + insn.size;
+  }
+
+  for (uint32_t i = 0; i < validation.target_count; i++) {
+    uint64_t target = validation.targets[i];
+    if (target >= count || boundary[target] == 0) {
+      status = RESULT_BYTECODE_INVALID_FORMAT;
+      goto done;
+    }
+  }
+
+done:
+  if (validation.targets != NULL) {
+    vmRealloc(vm, validation.targets,
+              sizeof(uint64_t) * validation.target_capacity, 0);
+  }
+  vmRealloc(vm, boundary, (size_t) count + 1u, 0);
+  return status;
+}
+
 static Result remapFunctionConstants(Function* fn, const uint32_t* remap, uint32_t remap_count) {
   if (fn == NULL || fn->fn == NULL)
     return RESULT_BYTECODE_INVALID_ARGUMENT;
   if (remap_count == 0)
     return RESULT_SUCCESS;
 
-#define REMAP_FAIL(_status) return (_status)
+  SaynaaDecodeContext ctx;
+  ctx.module = fn->owner;
+  ctx.remap = remap;
+  ctx.remap_count = remap_count;
 
   uint8_t* code = fn->fn->opcodes.data;
   uint32_t count = fn->fn->opcodes.count;
   uint32_t ip = 0;
-  uint32_t opcode_count = (uint32_t) (sizeof(kOpcodeParamSizes)
-                                      / sizeof(kOpcodeParamSizes[0]));
-  uint8_t params = 0;
 
   while (ip < count) {
-    uint8_t op = code[ip++];
-    if (op >= opcode_count)
-      REMAP_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
+    SaynaaInstruction insn;
+    Result status = saynaa_decode_instruction(code, count, ip, &ctx, &insn);
+    if (status != RESULT_SUCCESS)
+      return status;
 
-    params = kOpcodeParamSizes[op];
-    if (ip + params > count)
-      REMAP_FAIL(RESULT_BYTECODE_TRUNCATED);
-
-    switch ((Opcode) op) {
+    uint8_t* operand = code + insn.operand_at;
+    switch ((Opcode) insn.opcode) {
       case OP_PUSH_CONSTANT:
       case OP_PUSH_GLOBAL_NAME:
       case OP_STORE_GLOBAL_NAME:
@@ -95,58 +352,26 @@ static Result remapFunctionConstants(Function* fn, const uint32_t* remap, uint32
       case OP_GET_ATTRIB:
       case OP_GET_ATTRIB_KEEP:
       case OP_SET_ATTRIB:
-        {
-          Result status = remapOpcodeIndex(code + ip, remap, remap_count);
-          if (status != RESULT_SUCCESS)
-            REMAP_FAIL(status);
-        }
+      case OP_PUSH_CLOSURE:
+        status = remapOpcodeIndex(operand, remap, remap_count);
+        if (status != RESULT_SUCCESS)
+          return status;
         break;
 
       case OP_METHOD_CALL:
       case OP_SUPER_CALL:
-        {
-          // METHOD_CALL/SUPER_CALL encode argc first, then the 16-bit name index.
-          Result status = remapOpcodeIndex(code + ip + 1, remap, remap_count);
-          if (status != RESULT_SUCCESS)
-            REMAP_FAIL(status);
-        }
-        break;
-
-      case OP_PUSH_CLOSURE:
-        {
-          Result status = remapOpcodeIndex(code + ip, remap, remap_count);
-          if (status != RESULT_SUCCESS)
-            REMAP_FAIL(status);
-
-          // The opcode index is already remapped in-place above.
-          uint16_t mapped = (uint16_t) ((code[ip] << 8) | code[ip + 1]);
-          if (mapped >= fn->owner->context->constants.count) {
-            REMAP_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
-          }
-
-          Var constant = fn->owner->context->constants.data[mapped];
-          if (!IS_OBJ_TYPE(constant, OBJ_FUNC)) {
-            REMAP_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
-          }
-
-          Function* closure_fn = (Function*) AS_OBJ(constant);
-          uint32_t extra = (uint32_t) closure_fn->upvalue_count * 3u;
-          if (ip + params + extra > count) {
-            REMAP_FAIL(RESULT_BYTECODE_TRUNCATED);
-          }
-
-          ip += extra;
-        }
+        // These encode argc first, then the 16-bit name index.
+        status = remapOpcodeIndex(operand + 1, remap, remap_count);
+        if (status != RESULT_SUCCESS)
+          return status;
         break;
 
       default:
         break;
     }
 
-    ip += params;
+    ip = insn.offset + insn.size;
   }
-#undef REMAP_FAIL
-
   return RESULT_SUCCESS;
 }
 
@@ -244,6 +469,11 @@ Result saynaa_bytecode_run(VM* vm, const SaynaaBytecode* bytecode) {
     return RESULT_RUNTIME_ERROR;
   }
 
+  // Bytecode execution is a top-level operation just like RunString/RunFile.
+  // Without this reset the previous operation's status would stay visible to
+  // GetExecutionStatus() after a successful bytecode run.
+  vmResetExecutionStatus(vm);
+
   Module* module = newModule(vm);
   module->context = newContext(vm);
   vmPushTempRef(vm, &module->_super); // module.
@@ -253,8 +483,10 @@ Result saynaa_bytecode_run(VM* vm, const SaynaaBytecode* bytecode) {
                                                      bytecode->size);
   if (status != RESULT_SUCCESS) {
     if (!VM_HAS_ERROR(vm)) {
-      VM_SET_ERROR(vm, stringFormat(vm, "Bytecode deserialize failed: $",
-                                    saynaa_status_message(status), false));
+      vmRaiseBuiltinErrorString(
+          vm, vSyntaxError,
+          stringFormat(vm, "Bytecode deserialize failed: $",
+                       saynaa_status_message(status), false));
     }
     vmPopTempRef(vm); // module.
     return RESULT_COMPILE_ERROR;
@@ -810,6 +1042,14 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
 
   uint32_t* remap = NULL;
   FunctionList fn_list = {0};
+
+// Every failure after the scratch buffers below are allocated must unwind
+// through the shared cleanup label, otherwise malformed bytecode leaks.
+#define BC_FAIL(code) \
+  do { \
+    status = (code); \
+    goto cleanup; \
+  } while (false)
   if (needs_remap) {
     remap = (uint32_t*) vmRealloc(vm, NULL, 0, sizeof(uint32_t) * constants_count);
     if (remap == NULL)
@@ -819,7 +1059,7 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
   for (uint32_t i = 0; i < constants_count; i++) {
     uint8_t tag = 0;
     if (!bc_read_u8(&reader, &tag))
-      return RESULT_BYTECODE_TRUNCATED;
+      BC_FAIL(RESULT_BYTECODE_TRUNCATED);
 
     switch ((SaynaaBytecodeConstTag) tag) {
       case SAYNAA_BC_CONST_NULL:
@@ -834,7 +1074,7 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
         {
           uint8_t value = 0;
           if (!bc_read_u8(&reader, &value))
-            return RESULT_BYTECODE_TRUNCATED;
+            BC_FAIL(RESULT_BYTECODE_TRUNCATED);
           if (needs_remap) {
             remap[i] = moduleAddConstant(vm, module, VAR_BOOL(value != 0));
           } else {
@@ -847,7 +1087,7 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
         {
           double value = 0;
           if (!bc_read_double(&reader, &value))
-            return RESULT_BYTECODE_TRUNCATED;
+            BC_FAIL(RESULT_BYTECODE_TRUNCATED);
           if (needs_remap) {
             remap[i] = moduleAddConstant(vm, module, VAR_NUM(value));
           } else {
@@ -861,10 +1101,10 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
           uint64_t length64 = 0;
           status = bc_read_varu(&reader, UINT32_MAX, &length64);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           if (length64 > reader.size - reader.offset)
-            return RESULT_BYTECODE_TRUNCATED;
+            BC_FAIL(RESULT_BYTECODE_TRUNCATED);
 
           uint32_t length = (uint32_t) length64;
           if (needs_remap) {
@@ -888,42 +1128,42 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
 
           status = bc_read_module_string(&reader, vm, false, &name);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           status = bc_read_module_string(&reader, vm, true, &doc);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           int32_t arity = 0;
           status = bc_read_vari32(&reader, &arity);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           uint8_t is_method = 0;
           if (!bc_read_u8(&reader, &is_method))
-            return RESULT_BYTECODE_TRUNCATED;
+            BC_FAIL(RESULT_BYTECODE_TRUNCATED);
           if (is_method != 0 && is_method != 1)
-            return RESULT_BYTECODE_INVALID_FORMAT;
+            BC_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
 
           uint64_t upvalue_count64 = 0;
           status = bc_read_varu(&reader, MAX_UPVALUES, &upvalue_count64);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           int32_t stack_size = 0;
           status = bc_read_vari32(&reader, &stack_size);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
           if (stack_size < 0 || (size_t) stack_size >= (MAX_STACK_SIZE / sizeof(Var))) {
-            return RESULT_BYTECODE_INVALID_FORMAT;
+            BC_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
           }
 
           uint64_t opcodes_count64 = 0;
           status = bc_read_varu(&reader, UINT32_MAX, &opcodes_count64);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
           if (opcodes_count64 > reader.size - reader.offset)
-            return RESULT_BYTECODE_TRUNCATED;
+            BC_FAIL(RESULT_BYTECODE_TRUNCATED);
 
           uint32_t opcodes_count = (uint32_t) opcodes_count64;
           uint32_t oplines_count = 0;
@@ -944,11 +1184,11 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
           status = bc_read_varu(&reader, UINT32_MAX, &oplines_count64);
           if (status != RESULT_SUCCESS) {
             vmPopTempRef(vm); // fn.
-            return status;
+            goto cleanup;
           }
           if (oplines_count64 > opcodes_count64 + 1u) {
             vmPopTempRef(vm); // fn.
-            return RESULT_BYTECODE_INVALID_FORMAT;
+            BC_FAIL(RESULT_BYTECODE_INVALID_FORMAT);
           }
           oplines_count = (uint32_t) oplines_count64;
 
@@ -959,7 +1199,7 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
               status = bc_read_varu(&reader, UINT32_MAX, &line64);
               if (status != RESULT_SUCCESS) {
                 vmPopTempRef(vm); // fn.
-                return status;
+                goto cleanup;
               }
               fn->fn->oplines.data[j] = (uint32_t) line64;
             }
@@ -967,13 +1207,16 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
           }
 
           VarBufferWrite(&module->context->constants, vm, VAR_OBJ(fn));
-          if (needs_remap) {
+          if (needs_remap)
             remap[i] = module->context->constants.count - 1;
-            if (!functionListPush(vm, &fn_list, fn)) {
-              vmPopTempRef(vm); // fn.
-              status = RESULT_BYTECODE_IO_ERROR;
-              goto cleanup;
-            }
+
+          // Validation is deferred until every constant has been read. An
+          // instruction's constant operands may refer to constants serialized
+          // after the function that uses them.
+          if (!functionListPush(vm, &fn_list, fn)) {
+            vmPopTempRef(vm); // fn.
+            status = RESULT_BYTECODE_IO_ERROR;
+            goto cleanup;
           }
           vmPopTempRef(vm); // fn.
         }
@@ -986,16 +1229,16 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
 
           status = bc_read_module_string(&reader, vm, false, &name);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           status = bc_read_module_string(&reader, vm, true, &doc);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           uint64_t class_of64 = 0;
           status = bc_read_varu(&reader, UINT8_MAX, &class_of64);
           if (status != RESULT_SUCCESS)
-            return status;
+            goto cleanup;
 
           Class* cls = newClassRaw(vm, module, name, doc);
           vmPushTempRef(vm, &cls->_super); // cls.
@@ -1017,19 +1260,30 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
   uint64_t body_index64 = 0;
   status = bc_read_varu(&reader, UINT32_MAX, &body_index64);
   if (status != RESULT_SUCCESS)
-    return status;
+    goto cleanup;
 
   if (body_index64 >= constants_count64) {
     status = RESULT_BYTECODE_INVALID_FORMAT;
     goto cleanup;
   }
 
+  // The whole constant table is now available, so validate every function
+  // with an index space that matches its operands (serialized indices when
+  // remapping is needed, module indices otherwise).
+  {
+    SaynaaDecodeContext decode_ctx;
+    decode_ctx.module = module;
+    decode_ctx.remap = needs_remap ? remap : NULL;
+    decode_ctx.remap_count = needs_remap ? constants_count : 0u;
+    for (uint32_t i = 0; i < fn_list.count; i++) {
+      status = validateFunctionOpcodes(vm, fn_list.data[i], &decode_ctx);
+      if (status != RESULT_SUCCESS)
+        goto cleanup;
+    }
+  }
+
   Var body_fn = VAR_NULL;
   if (needs_remap) {
-    // Fix opcode param size mismatch: runtime uses 2-byte ITER offset.
-    STATIC_ASSERT(OP_ITER < (int) (sizeof(kOpcodeParamSizes) / sizeof(kOpcodeParamSizes[0])));
-    kOpcodeParamSizes[OP_ITER] = 2;
-
     for (uint32_t i = 0; i < fn_list.count; i++) {
       status = remapFunctionConstants(fn_list.data[i], remap, constants_count);
       if (status != RESULT_SUCCESS)
@@ -1067,10 +1321,9 @@ Result saynaa_bytecode_deserialize_module(VM* vm, Module* module,
   status = RESULT_SUCCESS;
 
 cleanup:
-  if (needs_remap) {
-    functionListClear(vm, &fn_list);
-    if (remap != NULL)
-      vmRealloc(vm, remap, sizeof(uint32_t) * constants_count, 0);
-  }
+  functionListClear(vm, &fn_list);
+  if (needs_remap && remap != NULL)
+    vmRealloc(vm, remap, sizeof(uint32_t) * constants_count, 0);
   return status;
+#undef BC_FAIL
 }

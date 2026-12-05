@@ -111,6 +111,10 @@ OPCODE(PUSH_BUILTIN_FN, 1, 1)
 // params: 1 bytes index.
 OPCODE(PUSH_BUILTIN_TY, 1, 1)
 
+// Push a built in exception class (see BuiltinException).
+// params: 1 bytes index.
+OPCODE(PUSH_BUILTIN_EXC, 1, 1)
+
 // Push an upvalue of the current closure at the index which is the first one
 // byte argument.
 // params: 2 byte index.
@@ -189,9 +193,9 @@ OPCODE(ITER_TEST, 0, 0)
 // The stack top will be iteration value, next one is iterator (integer) and
 // next would be the container. It'll update those values but not push or pop
 // any values. We need to ensure that stack state at the point.
-// param: 1 byte iterate type (will be set by ITER_TEST at runtime).
 // param: 2 bytes jump offset if the iteration should stop.
-OPCODE(ITER, 3, 0)
+// (The iterator type is read from the stack, not from an operand byte.)
+OPCODE(ITER, 2, 0)
 
 // Jumps forward by [offset]. ie. ip += offset.
 // param: 2 bytes jump address offset.
@@ -226,6 +230,35 @@ OPCODE(AND, 2, -1)
 // Pop the stack top value and store it to the current stack frame's 0 index.
 // Then it'll pop the current stack frame.
 OPCODE(RETURN, 0, -1)
+
+// Raise the exception instance at the stack top. The instance is popped and
+// handed to the VM's exception unwinder.
+OPCODE(RAISE, 0, -1)
+
+// Begin a try statement. The operands describe the catch handlers and the
+// finally/end addresses. See TryFrame in saynaa_value.h.
+// params: 1 byte catch count, then for each handler:
+//          2 bytes handler offset,
+//         then 2 bytes finally offset, 2 bytes after offset.
+OPCODE(PUSH_TRY, 0, 0)
+
+// Push the pending exception instance of the active handler onto the stack.
+OPCODE(PUSH_EXCEPTION, 0, 1)
+
+// Finish a try body or a catch handler. If a finally block exists execution
+// continues there, otherwise it jumps past the whole try construct.
+// params: 2 bytes jump offset.
+OPCODE(TRY_END, 2, 0)
+
+// Finish a finally block, restoring any pending exception/return/break/
+// continue completion before execution continues.
+OPCODE(END_FINALLY, 0, 0)
+
+// Break/continue jumps. They are kept distinct from JUMP/LOOP so that the
+// exception unwinder can respect pending control flow.
+// params: 2 bytes jump offset.
+OPCODE(BREAK, 2, 0)
+OPCODE(CONTINUE, 2, 0)
 
 // Pop var get attribute push the value.
 // param: 2 byte attrib name index.

@@ -129,7 +129,8 @@ saynaa_function(
     return;
 
   if (num < -1 || 1 < num) {
-    SetRuntimeError(vm, "Argument should be between -1 and +1");
+    vmRaiseValueError(vm, "Argument should be between -1 and +1.");
+    return;
   }
 
   setSlotNumber(vm, 0, asin(num));
@@ -143,7 +144,8 @@ saynaa_function(stdMathArcCosine, "math.acos(num:Number) -> Number",
     return;
 
   if (num < -1 || 1 < num) {
-    SetRuntimeError(vm, "Argument should be between -1 and +1");
+    vmRaiseValueError(vm, "Argument should be between -1 and +1.");
+    return;
   }
 
   setSlotNumber(vm, 0, acos(num));

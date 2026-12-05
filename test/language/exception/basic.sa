@@ -1,0 +1,22 @@
+# expect: body
+# expect: caught: boom
+# expect: cleanup
+# expect: after
+# expect: normal
+
+try
+  print("body")
+  raise ValueError("boom")
+catch ValueError as err
+  print("caught: ${err}")
+finally
+  print("cleanup")
+end
+
+print("after")
+
+try
+  print("normal")
+catch Exception as err
+  print("unexpected catch")
+end

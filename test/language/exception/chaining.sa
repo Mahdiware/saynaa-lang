@@ -1,0 +1,35 @@
+# expect: outer: new
+# expect: context: original
+# expect: reraised: preserved
+# expect: same: true
+# expect: error fn: instance
+# expect: error fn same: true
+# expect: chaining ok
+
+try
+  try
+    raise ValueError("original")
+  catch ValueError as err
+    raise RuntimeError("new")
+  end
+catch RuntimeError as err
+  print("outer: ${err}")
+  print("context: ${err.__context__}")
+end
+
+e = ValueError("preserved")
+try
+  raise e
+catch ValueError as err
+  print("reraised: ${err}")
+  print("same: ${e == err}")
+end
+
+try
+  error(e)
+catch ValueError as err
+  print("error fn: instance")
+  print("error fn same: ${e == err}")
+end
+
+print("chaining ok")

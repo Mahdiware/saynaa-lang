@@ -1,0 +1,30 @@
+# expect: name is not metadata
+# expect: name is not a handler class
+# expect: identity ok
+
+# A class must not become an exception merely because it is named
+# BaseException. Exception identity is class metadata inherited from the real
+# registered root class, never from a string comparison.
+class BaseException
+end
+
+try
+  raise BaseException("not an exception")
+catch TypeError as err
+  print("name is not metadata")
+end
+
+# Catch classes are evaluated when the try is entered, so an invalid handler
+# class fails before this try's own handlers are active. An enclosing try is
+# therefore required to observe the resulting TypeError.
+try
+  try
+    print("body")
+  catch BaseException as err
+    print("wrong handler")
+  end
+catch TypeError as err
+  print("name is not a handler class")
+end
+
+print("identity ok")

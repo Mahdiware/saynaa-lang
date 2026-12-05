@@ -1,0 +1,25 @@
+# expect: TypeError
+# expect: IndexError
+# expect: shadowing ok
+
+# Built in exception names are ordinary identifiers: locals, upvalues and
+# globals all shadow them before the built in optimization is considered.
+# The PUSH_BUILTIN_EXC fast path therefore preserves normal name resolution.
+ValueError = TypeError
+try
+  raise ValueError("x")
+catch ValueError as err
+  print(type(err))
+end
+
+function local_shadow()
+  ValueError = IndexError
+  try
+    raise ValueError("y")
+  catch ValueError as err
+    print(type(err))
+  end
+end
+local_shadow()
+
+print("shadowing ok")

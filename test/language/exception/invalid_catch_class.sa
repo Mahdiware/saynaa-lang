@@ -1,0 +1,10 @@
+# expect error: catch expects a class
+
+class NotAnError
+end
+
+try
+  print("body")
+catch NotAnError as err
+  print("unreachable")
+end

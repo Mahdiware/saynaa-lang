@@ -5,6 +5,8 @@
 
 #include "saynaa_import.h"
 
+#include "saynaa_exceptions.h"
+
 #include "../shared/saynaa_bytecode.h"
 #include "../shared/saynaa_path.h"
 #include "../shared/saynaa_value.h"
@@ -140,7 +142,9 @@ bool importScript(VM* vm, Module* module, String* path_resolved, bool is_runtime
   LoadScriptResult load_result = vm->config.load_script_fn(vm, path_resolved->data);
   char* source = load_result.content;
   if (source == NULL || load_result.status != RESULT_SUCCESS) {
-    VM_SET_ERROR(vm, stringFormat(vm, "Error loading module at \"@\"", path_resolved));
+    vmRaiseBuiltinErrorString(
+        vm, vImportError,
+        stringFormat(vm, "Error loading module at \"@\"", path_resolved));
     if (source != NULL)
       Realloc(vm, source, 0);
     return false;
@@ -159,7 +163,9 @@ bool importScript(VM* vm, Module* module, String* path_resolved, bool is_runtime
 
     if (status != RESULT_SUCCESS) {
       result = RESULT_COMPILE_ERROR;
-      VM_SET_ERROR(vm, stringFormat(vm, "Error compiling module at \"@\"", path_resolved));
+      vmRaiseBuiltinErrorString(
+          vm, vSyntaxError,
+          stringFormat(vm, "Error compiling module at \"@\"", path_resolved));
     } else {
       initializeModule(vm, module, is_main);
     }
@@ -174,7 +180,9 @@ bool importScript(VM* vm, Module* module, String* path_resolved, bool is_runtime
 
   if (result != RESULT_SUCCESS) {
     if (!VM_HAS_ERROR(vm)) {
-      VM_SET_ERROR(vm, stringFormat(vm, "Error compiling module at \"@\"", path_resolved));
+      vmRaiseBuiltinErrorString(
+          vm, vSyntaxError,
+          stringFormat(vm, "Error compiling module at \"@\"", path_resolved));
     }
     return false;
   }
@@ -301,13 +309,14 @@ bool isPathDL(String* path) {
 
 Module* importDL(VM* vm, String* resolved, String* name) {
   if (vm->config.import_dl_fn == NULL) {
-    VM_SET_ERROR(vm, newString(vm, "Dynamic library importer not provided."));
+    vmRaiseImportError(vm, "Dynamic library importer not provided.");
     return NULL;
   }
 
   NativeLibCacheEntry* lib_entry = _dlCacheAcquire(vm, resolved);
   if (lib_entry == NULL) {
-    VM_SET_ERROR(vm, stringFormat(vm, "Error loading module at \"@\"", resolved));
+    vmRaiseBuiltinErrorString(
+        vm, vImportError, stringFormat(vm, "Error loading module at \"@\"", resolved));
     return NULL;
   }
 
@@ -321,17 +330,17 @@ Module* importDL(VM* vm, String* resolved, String* name) {
 
   if (lhandle == NULL) {
     vmUnloadDlHandle(vm, lib_entry);
-    VM_SET_ERROR(vm, stringFormat(vm, "Error loading module at \"@\"", resolved));
+    vmRaiseBuiltinErrorString(
+        vm, vImportError, stringFormat(vm, "Error loading module at \"@\"", resolved));
     return NULL;
   }
 
   if (!IS_OBJ_TYPE(lhandle->value, OBJ_MODULE)) {
     releaseHandle(vm, lhandle);
     vmUnloadDlHandle(vm, lib_entry);
-    VM_SET_ERROR(vm, stringFormat(vm,
-                                  "Returned handle wasn't a "
-                                  "module at \"@\"",
-                                  resolved));
+    vmRaiseBuiltinErrorString(
+        vm, vImportError,
+        stringFormat(vm, "Returned handle wasn't a module at \"@\"", resolved));
     return NULL;
   }
 

@@ -5,6 +5,7 @@
 
 #include "saynaa_built_functions.h"
 
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_import.h"
 #include "../shared/saynaa_bytecode.h"
 
@@ -45,7 +46,7 @@ saynaa_function(coreHelp, "help([value:Closure|MethodBind|Class]) -> Null",
                 "It'll print the docstring the object and return.") {
   int argc = ARGC;
   if (argc != 0 && argc != 1) {
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   if (argc == 0) {
@@ -95,8 +96,7 @@ saynaa_function(coreHelp, "help([value:Closure|MethodBind|Class]) -> Null",
         vm->config.stdout_write(vm, "' doesn't have a docstring.\n");
       }
     } else {
-      RET_ERR(newString(vm, "Expected a Closure, MethodBind or "
-                            "Class to get help."));
+      RET_TYPE_ERROR("Expected a Closure, MethodBind or Class to get help.");
     }
   }
 }
@@ -193,7 +193,7 @@ saynaa_function(
     "optional error message") {
   int argc = ARGC;
   if (argc != 1 && argc != 2) {
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   if (!toBool(ARG(1))) {
@@ -210,27 +210,35 @@ saynaa_function(
       }
 
       vmPushTempRef(vm, &msg->_super); // msg.
-      VM_SET_ERROR(vm, stringFormat(vm, "Assertion failed: '@'.", msg));
+      vmRaiseBuiltinErrorString(vm, vAssertionError,
+                                stringFormat(vm, "Assertion failed: '@'.", msg));
       vmPopTempRef(vm); // msg.
     } else {
-      VM_SET_ERROR(vm, newString(vm, "Assertion failed."));
+      vmRaiseBuiltinError(vm, vAssertionError, "Assertion failed.");
     }
   }
 }
 
 saynaa_function(coreError, "error(value:var) -> Null",
-                "Terminates the current fiber with the given error value.") {
-  String* msg;
-  if (!IS_OBJ_TYPE(ARG(1), OBJ_STRING)) {
-    msg = varToString(vm, ARG(1), false);
-    if (msg == NULL)
-      return; // Error from _to_string
-  } else {
-    msg = (String*) AS_OBJ(ARG(1));
+                "Raises a RuntimeError with the given message, or re-raises an "
+                "exception instance preserving its class and identity.") {
+  Var value = ARG(1);
+
+  // An exception instance is re-raised as-is: its class, message, attributes
+  // and identity are all preserved and it flows through the common dispatcher.
+  if (IS_OBJ_TYPE(value, OBJ_INST)
+      && ((Instance*) AS_OBJ(value))->cls->is_exception) {
+    vmRaiseException(vm, value);
+    return;
   }
-  vmPushTempRef(vm, &msg->_super); // msg.
-  VM_SET_ERROR(vm, msg);
-  vmPopTempRef(vm); // msg.
+
+  if (!IS_OBJ_TYPE(value, OBJ_STRING)) {
+    vmRaiseTypeError(vm, "error() expects a String message or an exception instance.");
+    return;
+  }
+
+  String* msg = (String*) AS_OBJ(value);
+  vmRaiseRuntimeErrorString(vm, msg);
 }
 
 saynaa_function(coreBin, "bin(value:Number) -> String",
@@ -281,7 +289,7 @@ saynaa_function(coreHex, "hex(value:Number) -> String",
   *ptr++ = 'x';
 
   if (value > UINT32_MAX || value < -(int64_t) (UINT32_MAX)) {
-    VM_SET_ERROR(vm, newString(vm, "Integer is too large."));
+    vmRaiseOverflowError(vm, "Integer is too large.");
     RET(VAR_NULL);
   }
 
@@ -301,7 +309,7 @@ saynaa_function(
     "the yield() would be that value otherwise null.") {
   int argc = ARGC;
   if (argc > 1) { // yield() or yield(val).
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   vmYieldFiber(vm, (argc == 1) ? &ARG(1) : NULL);
@@ -337,7 +345,7 @@ saynaa_function(coreChr, "chr(value:Num) -> String",
     return;
 
   if (!(0 <= num && num <= 0xff)) {
-    RET_ERR(newString(vm, "The number should be in range 0x00 to 0xff."));
+    RET_VALUE_ERROR("The number should be in range 0x00 to 0xff.");
   }
 
   char c = (char) num;
@@ -350,7 +358,7 @@ saynaa_function(coreOrd, "ord(value:String) -> Number",
   if (!validateArgString(vm, 1, &c))
     return;
   if (c->length != 1) {
-    RET_ERR(newString(vm, "Expected a string of length 1."));
+    RET_VALUE_ERROR("Expected a string of length 1.");
 
   } else {
     RET(VAR_NUM((double) c->data[0]));
@@ -406,7 +414,7 @@ saynaa_function(
     "an optional argument [msg] and prints it before reading.") {
   int argc = ARGC;
   if (argc > 1) { // input() or input(str).
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   // If the host application doesn't provide any write function, return.
@@ -422,7 +430,7 @@ saynaa_function(
 
   char* str = vm->config.stdin_read(vm);
   if (str == NULL) { //< Input failed !?
-    RET_ERR(newString(vm, "Input function failed."));
+    RET_RUNTIME_ERROR("Input function failed.");
   }
 
   String* line = newString(vm, str);
@@ -436,7 +444,7 @@ saynaa_function(
     "[value]. The default exit code is would be 0.") {
   int argc = ARGC;
   if (argc > 1) { // exit() or exit(val).
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   int64_t value = 0;
@@ -468,8 +476,7 @@ saynaa_function(coreEval, "eval(expression:String) -> Var",
     }
 
     if (frame == NULL) {
-      VM_SET_ERROR(
-          vm, newString(vm, "Cannot eval without an active module context."));
+      vmRaiseRuntimeError(vm, "Cannot eval without an active module context.");
       vmPopTempRef(vm); // code.
       RET(VAR_NULL);
     }
@@ -517,8 +524,7 @@ saynaa_function(
     "2: NEW - Create empty module, no parent context") {
   int argc = ARGC;
   if (argc > 3 || argc < 1) {
-    RET_ERR(
-        newString(vm, "Invalid argument count. Expected 1 to 3 arguments."));
+    RET_TYPE_ERROR("Invalid argument count. Expected 1 to 3 arguments.");
   }
 
   String* path;
@@ -550,9 +556,8 @@ saynaa_function(
       path = (String*) AS_OBJ(v1);
       mode = (int64_t) AS_NUM(v2);
     } else {
-      RET_ERR(newString(
-          vm, "loadfile: Invalid argument types. Expected (Module, String) "
-              "or (String, Number)."));
+      RET_TYPE_ERROR("loadfile: Invalid argument types. Expected (Module, String) "
+               "or (String, Number).");
     }
   } else if (argc == 3) {
     // argc == 3, the first argument is the module, the second is the path, and the third is the mode.
@@ -565,13 +570,12 @@ saynaa_function(
       return;
 
   } else {
-    RET_ERR(newString(
-        vm, "loadfile: Invalid argument count. Expected 1 to 3 arguments."));
+    RET_TYPE_ERROR("loadfile: Invalid argument count. Expected 1 to 3 arguments.");
   }
 
   if (mode < 0 || mode > 2) {
-    RET_ERR(newString(
-        vm, "loadfile: invalid mode. Expected 0: CLONE, 1: SHARED or 2: NEW."));
+    RET_VALUE_ERROR(
+        "loadfile: invalid mode. Expected 0: CLONE, 1: SHARED or 2: NEW.");
   }
 
   Module* new_module;
@@ -688,7 +692,8 @@ saynaa_function(
     Module* current_module = frame->closure->fn->owner;
 
     if (!moduleDeleteGlobal(vm, current_module, variable->data, variable->length)) {
-      VM_SET_ERROR(vm, stringFormat(vm, "Name '@' is not defined.", variable));
+      vmRaiseBuiltinErrorString(vm, vNameError,
+                                stringFormat(vm, "Name '@' is not defined.", variable));
     }
     RET(VAR_NULL);
   }
@@ -702,7 +707,7 @@ saynaa_function(
     RET(VAR_NULL);
   }
 
-  RET_ERR(newString(vm, "delete() expects a String or an instance."));
+  RET_TYPE_ERROR("delete() expects a String or an instance.");
 }
 
 saynaa_function(corePcall, "pcall(fn:Closure, ...args) -> List",
@@ -710,7 +715,7 @@ saynaa_function(corePcall, "pcall(fn:Closure, ...args) -> List",
                 " Returns [success, result/error].") {
   int arg_count = ARGC;
   if (arg_count < 1) {
-    RET_ERR(newString(vm, "Expected at least 1 argument (the function)."));
+    RET_TYPE_ERROR("Expected at least 1 argument (the function).");
   }
 
   Closure* closure;
@@ -735,8 +740,19 @@ saynaa_function(corePcall, "pcall(fn:Closure, ...args) -> List",
     vmPushTempRef(vm, &ret_list->_super); // ret_list.
     {
       if (!success) {
+        // pcall protects language exceptions only. A fatal failure from the
+        // fiber setup must stay fatal and must never be turned into an
+        // ordinary [false, error] result.
+        if (vm->fiber->fatal_error) {
+          vmPopTempRef(vm); // ret_list.
+          vmPopTempRef(vm); // fiber.
+          RET(VAR_NULL);
+        }
         String* err = vm->fiber->error;
-        vm->fiber->error = NULL; // clear error
+        vm->fiber->error = NULL; // clear recoverable error
+        // Keep the fiber's exception state consistent with its error state;
+        // otherwise a stale exception could be observed by a later raise.
+        vm->fiber->exception = VAR_NULL;
 
         listAppend(vm, ret_list, VAR_FALSE);
         listAppend(vm, ret_list, VAR_OBJ(err));
@@ -772,6 +788,15 @@ saynaa_function(corePcall, "pcall(fn:Closure, ...args) -> List",
         if (result == RESULT_SUCCESS) {
           listAppend(vm, ret_list, VAR_TRUE);
           listAppend(vm, ret_list, *fiber->ret);
+        } else if (fiber->fatal_error) {
+          // pcall protects against language exceptions only. A fatal internal
+          // failure must not be converted into an ordinary error value.
+          vm->fiber->error = fiber->error;
+          vm->fiber->exception = VAR_NULL;
+          vm->fiber->fatal_error = true;
+          vmPopTempRef(vm); // ret_list.
+          vmPopTempRef(vm); // fiber.
+          RET(VAR_NULL);
         } else {
           listAppend(vm, ret_list, VAR_FALSE);
           if (fiber->error) {
@@ -780,6 +805,7 @@ saynaa_function(corePcall, "pcall(fn:Closure, ...args) -> List",
             listAppend(vm, ret_list, VAR_OBJ(newString(vm, "Unknown Error")));
           }
           fiber->error = NULL;
+          fiber->exception = VAR_NULL;
         }
       }
     }
@@ -809,7 +835,8 @@ saynaa_function(_coreHash, "hash(value:Var) -> Number", "Returns the hash of the
   Var value = vm->fiber->ret[1];
 
   if (IS_OBJ(value) && !isObjectHashable(AS_OBJ(value)->type)) {
-    SetRuntimeErrorFmt(vm, "Type '%s' is not hashable.", varTypeName(value));
+    vmRaiseTypeErrorString(vm, stringFormat(vm, "Type '$' is not hashable.",
+                                            varTypeName(value)));
     return;
   }
 
@@ -823,7 +850,7 @@ saynaa_function(
     "Concatinate the elements of the list and return as a string.") {
   int argc = ARGC;
   if (argc != 1 && argc != 2) {
-    RET_ERR(newString(vm, "Invalid argument count."));
+    RET_TYPE_ERROR("Invalid argument count.");
   }
 
   List* list;

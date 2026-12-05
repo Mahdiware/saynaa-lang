@@ -131,10 +131,11 @@ static saynaa_json* _saynaaToCJson(VM* vm, Var item) {
             continue;
 
           if (!IS_OBJ_TYPE(e->key, OBJ_STRING)) {
-            SetRuntimeErrorFmt(vm,
-                               "Expected string as json object key, "
-                               "instead got type '%s'.",
-                               varTypeName(e->key));
+            vmRaiseTypeErrorString(vm,
+                                   stringFormat(vm,
+                                                "Expected string as json object key, "
+                                                "instead got type '$'.",
+                                                varTypeName(e->key)));
             err = true;
             break;
           }
@@ -158,10 +159,11 @@ static saynaa_json* _saynaaToCJson(VM* vm, Var item) {
 
     default:
       {
-        SetRuntimeErrorFmt(vm,
-                           "Object of type '%s' cannot be serialized "
-                           "to json.",
-                           varTypeName(item));
+        vmRaiseTypeErrorString(vm,
+                               stringFormat(vm,
+                                      "Object of type '$' cannot be serialized "
+                                      "to json.",
+                                      varTypeName(item)));
         return NULL;
       }
   }
@@ -182,7 +184,7 @@ saynaa_function(_jsonParse, "json.parse(json_str:String) -> Var",
     // TODO: Print the position.
     // const char* position = cJSON_GetErrorPtr();
     // if (position != NULL) ...
-    SetRuntimeError(vm, "Invalid json string");
+    vmRaiseValueError(vm, "Invalid json string.");
     return;
   }
 

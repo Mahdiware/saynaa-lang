@@ -1,0 +1,50 @@
+# expect: math domain
+# expect: json value
+# expect: json type
+# expect: buffer index
+# expect: unhashable
+# expect: missing file
+# expect: optional errors ok
+
+import math
+import json
+import types
+import io
+
+try
+  math.asin(2)
+catch ValueError as err
+  print("math domain")
+end
+
+try
+  json.parse("{")
+catch ValueError as err
+  print("json value")
+end
+
+try
+  json.print(function() end)
+catch TypeError as err
+  print("json type")
+end
+
+try
+  print(types.ByteBuffer()[9])
+catch IndexError as err
+  print("buffer index")
+end
+
+try
+  types.hash([])
+catch TypeError as err
+  print("unhashable")
+end
+
+try
+  io.readfile("/definitely/not/exists/saynaa-optional-error-xyz")
+catch OSError as err
+  print("missing file")
+end
+
+print("optional errors ok")

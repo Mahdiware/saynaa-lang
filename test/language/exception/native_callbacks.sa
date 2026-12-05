@@ -1,0 +1,64 @@
+# expect: callback: from callback
+# expect: hook: hook boom
+# expect: ctor: ctor boom
+# expect: operator: operator boom
+# expect: buildin: byte index
+# expect: native callbacks ok
+
+# A script callback invoked from a native method must propagate its exception
+# to the enclosing script handler (no native/script boundary barrier).
+try
+  n = 3
+  n.times(function(i)
+    raise ValueError("from callback")
+  end)
+catch ValueError as err
+  print("callback: ${err}")
+end
+
+# Property hooks, constructors and operator overloads are all invoked through
+# native code and must propagate as well.
+class Hook
+  function _getattribute(name)
+    raise RuntimeError("hook boom")
+  end
+end
+
+try
+  Hook().anything
+catch RuntimeError as err
+  print("hook: ${err}")
+end
+
+class BadCtor
+  function _init()
+    raise RuntimeError("ctor boom")
+  end
+end
+
+try
+  BadCtor()
+catch RuntimeError as err
+  print("ctor: ${err}")
+end
+
+class BoomOp
+  function +(other)
+    raise TypeError("operator boom")
+  end
+end
+
+try
+  print(BoomOp() + 1)
+catch TypeError as err
+  print("operator: ${err}")
+end
+
+s = "abc"
+try
+  print(s.byte(99))
+catch IndexError as err
+  print("buildin: byte index")
+end
+
+print("native callbacks ok")

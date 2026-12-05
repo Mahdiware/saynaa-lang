@@ -1,0 +1,67 @@
+# expect: cleanup normal
+# expect: cleanup caught
+# expect: cleanup return
+# expect: 42
+# expect: cleanup break
+# expect: after loop
+# expect: cleanup continue
+# expect: done
+# expect: inner finally
+# expect: caught after nested finally
+# expect: outer finally
+# expect: finally ok
+
+try
+  print("body normal")
+finally
+  print("cleanup normal")
+end
+
+try
+  raise ValueError("x")
+catch ValueError as err
+  print("caught")
+finally
+  print("cleanup caught")
+end
+
+function with_return()
+  try
+    return 42
+  finally
+    print("cleanup return")
+  end
+end
+print(with_return())
+
+for i in 1..3
+  try
+    break
+  finally
+    print("cleanup break")
+  end
+end
+print("after loop")
+
+for i in 1..2
+  try
+    continue
+  finally
+    print("cleanup continue")
+  end
+end
+print("done")
+
+try
+  try
+    raise ValueError("x")
+  finally
+    print("inner finally")
+  end
+catch ValueError as err
+  print("caught after nested finally")
+finally
+  print("outer finally")
+end
+
+print("finally ok")

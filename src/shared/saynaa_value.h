@@ -531,6 +531,66 @@ typedef enum {
   FIBER_DONE,    //< Fiber finished and cannot be resumed.
 } FiberState;
 
+// The phase a try frame is currently in.
+typedef enum {
+  TRY_PHASE_BODY,    //< Executing the protected try body.
+  TRY_PHASE_HANDLER, //< Executing a matching catch handler.
+  TRY_PHASE_FINALLY, //< Executing the finally block.
+  // A break/continue ran the finally block and resumed a target that is still
+  // lexically inside the try body. The frame stays alive only so the try's
+  // TRY_END can skip that (already completed) finally and jump past the try.
+  TRY_PHASE_DONE,
+} TryPhase;
+
+// Completion that has to be resumed once a finally block has run.
+typedef enum {
+  PENDING_NONE = 0,
+  PENDING_EXCEPTION,
+  PENDING_RETURN,
+  PENDING_BREAK,
+  PENDING_CONTINUE,
+} PendingType;
+
+// A runtime try/catch/finally frame. Frames are allocated with vmRealloc (not
+// by the GC) and owned by the fiber. They stay on the fiber's stack while the
+// construct is active so that exceptions can unwind to them.
+typedef struct TryFrame {
+  struct TryFrame* outer;
+
+  // Index into fiber->frames of the call frame that opened this try.
+  int frame_index;
+
+  // Stack pointer and frame base captured when the try was entered. Used to
+  // discard temporary values created inside a failing try body.
+  Var* sp;
+  Var* rbp;
+
+  // Catch classes (in declaration order) and the matching handler addresses.
+  int catch_count;
+  Var* catch_classes;
+  const uint8_t** handler_ips;
+
+  const uint8_t* start_ip;   //< First instruction of the protected body.
+  const uint8_t* finally_ip; //< NULL when no finally block.
+  const uint8_t* after_ip;   //< Address just after the whole try construct.
+
+  TryPhase phase;
+
+  // True once this try's finally block has started running. It is kept
+  // separate from [phase] because a catch handler or a resumed break/continue
+  // overwrites the phase while the finally must still be skipped at TRY_END.
+  // Without it, an exception raised after a break inside the try body could
+  // select a catch handler and re-enter an already completed finally.
+  bool finally_ran;
+
+  PendingType pending;
+  Var pending_value;         //< Exception instance or return value.
+  String* pending_error;     //< Error message accompanying a pending exception.
+  const uint8_t* pending_ip; //< Target address of a pending break/continue.
+  Var* pending_sp;           //< Stack pointer at the point control was intercepted.
+
+} TryFrame;
+
 struct Fiber {
   Object _super;
 
@@ -584,6 +644,20 @@ struct Fiber {
 
   // Runtime error object, or NULL if no error has occurred.
   String* error;
+
+  // The raised exception instance (VAR_NULL when the error is not a catchable
+  // application exception). Kept separately from [error] which is the human
+  // readable message used for diagnostics.
+  Var exception;
+
+  // Explicit marker for fatal internal VM failures. Relying only on
+  // [exception == VAR_NULL] to distinguish fatal errors is fragile because any
+  // future path that clears the exception would silently make a fatal state
+  // look catchable. This flag travels with the error across fibers.
+  bool fatal_error;
+
+  // Innermost active try frame (linked through TryFrame.outer).
+  TryFrame* try_stack;
 };
 
 typedef enum {
@@ -622,6 +696,10 @@ struct Class {
   // every other classes it'll be vINSTANCE to indicate that it's not a
   // builtin type's class.
   VarType class_of;
+
+  // True when this class is part of the exception hierarchy (BaseException or
+  // one of its descendants). Instances of such classes can be raised/caught.
+  bool is_exception;
 
   // Magic methods, ctor/getter/setter etc.
   Closure* magic_methods[MAX_MAGIC_METHODS];
@@ -688,6 +766,13 @@ struct Instance {
 void varInitObject(Object* thiz, VM* vm, ObjectType type);
 
 String* newStringLength(VM* vm, const char* text, uint32_t length);
+
+// Allocate a string buffer of [length] bytes whose contents are filled by the
+// caller before it is read. The hash is initialized to zero and must be
+// recomputed after the buffer is populated. This avoids passing a short string
+// literal (such as "") to newStringLength() with a larger computed length,
+// which would make memcpy() read out of bounds.
+String* newStringUninitialized(VM* vm, uint32_t length);
 
 // Returns an interned short string (for identifier/name heavy paths).
 String* newInternedStringLength(VM* vm, const char* text, uint32_t length);

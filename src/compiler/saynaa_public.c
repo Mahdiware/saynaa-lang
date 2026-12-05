@@ -6,12 +6,14 @@
 // This file contains all the public function implementations.
 
 #include "../runtime/saynaa_core.h"
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_import.h"
 #include "../runtime/saynaa_vm.h"
 #include "../saynaa/saynaa.h"
 #include "../shared/saynaa_bytecode.h"
 #include "../shared/saynaa_readline.h"
 #include "../shared/saynaa_value.h"
+#include "../utils/saynaa_debug.h"
 #include "../utils/saynaa_utils.h"
 
 #include <math.h>
@@ -181,6 +183,9 @@ VM* NewVM(Configuration* config) {
   for (int i = 0; i < vINSTANCE; i++) {
     vm->builtin_classes[i] = NULL;
   }
+  for (int i = 0; i < vBUILTIN_EXCEPTION_COUNT; i++) {
+    vm->builtin_exceptions[i] = NULL;
+  }
 
   initializeCore(vm);
 
@@ -208,6 +213,12 @@ void FreeVM(VM* vm) {
 
   vm->interned_strings = (String**) vm->config.realloc_fn(vm->interned_strings, 0,
                                                           vm->config.user_data);
+
+  // The temporary-reference stack is a GC rooting mechanism, not an owner of
+  // the objects it points at (those are freed with the object chain above).
+  // Its backing array is allocated with vmRealloc() and must be released here;
+  // otherwise every VM leaks one MIN_CAPACITY-sized buffer.
+  ObjectBufferClear(&vm->temp_reference, vm);
 
   // Validate that all handles have been released by the host application.
   // If handles remain, it indicates a resource leak in the host's usage of the VM.
@@ -415,8 +426,17 @@ double vm_time(VM* vm) {
   return vm->time;
 }
 
+// Each top-level operation starts with a clean status snapshot. Raise/fatal
+// paths update it as the execution proceeds; GetExecutionStatus() falls back
+// to it after the fiber has been unwound.
+void vmResetExecutionStatus(VM* vm) {
+  vm->last_status = EXECUTION_OK;
+  vm->last_error = NULL;
+}
+
 Result RunString(VM* vm, const char* source) {
   Result result = RESULT_SUCCESS;
+  vmResetExecutionStatus(vm);
 
   // Create a temproary module for the source.
   Module* module = newModule(vm);
@@ -449,6 +469,7 @@ Result RunString(VM* vm, const char* source) {
 
 Result RunStringPcall(VM* vm, const char* source) {
   Result result = RESULT_SUCCESS;
+  vmResetExecutionStatus(vm);
 
   // Create a temporary module for the source.
   Module* module = newModule(vm);
@@ -491,8 +512,22 @@ Result RunStringPcall(VM* vm, const char* source) {
     nanotime_t tend = nanotime();
     vm->time = millitime(tstart, tend);
 
+    bool fatal = result != RESULT_SUCCESS && fiber->fatal_error;
     vm->config.stderr_write = old_stderr;
     vm->fiber = last;
+
+    if (fatal) {
+      // Protected execution shields recoverable language exceptions only. A
+      // fatal interpreter failure is always reported, and it is propagated to
+      // an enclosing fiber so a native callback cannot silently convert it
+      // into an ordinary error value or let execution continue.
+      reportRuntimeError(vm, fiber);
+      if (last != NULL) {
+        last->error = fiber->error;
+        last->exception = VAR_NULL;
+        last->fatal_error = true;
+      }
+    }
 
     if (last != NULL)
       vmPopTempRef(vm); // last.
@@ -508,6 +543,7 @@ Result RunFile(VM* vm, const char* path) {
 }
 
 Result RunFileWithModule(VM* vm, Module* module, const char* path) {
+  vmResetExecutionStatus(vm);
   // Note: Even if the file is already in the VM's script cache (e.g., via
   // import), we explicitly recompile it here to ensure the cache reflects the
   // latest content on disk.
@@ -646,6 +682,7 @@ Closure* moduleGetMainFunction(VM* vm, Module* module) {
 }
 
 Result RunREPL(VM* vm) {
+  vmResetExecutionStatus(vm);
   WriteFn printfn = vm->config.stdout_write;
   WriteFn printerrfn = vm->config.stderr_write;
   ReadFn inputfn = vm->config.stdin_read;
@@ -739,6 +776,8 @@ Result RunREPL(VM* vm) {
     // The compiled source becomes the "@main" function of the module. Execute it.
     Closure* _main = moduleGetMainFunction(vm, _module);
     ASSERT(_main != NULL, OOPS);
+    // Each REPL submission is its own top-level execution.
+    vmResetExecutionStatus(vm);
     result = vmCallFunction(vm, _main, 0, NULL, NULL);
 
   } while (!done);
@@ -758,10 +797,46 @@ void SetRuntimeError(VM* vm, const char* message) {
 }
 
 void SetRuntimeErrorFmt(VM* vm, const char* fmt, ...) {
+  CHECK_FIBER_EXISTS(vm);
+  // Keep the public C API on the same dispatcher as every other recoverable
+  // error; only the default class differs for this legacy entry point.
   va_list args;
   va_start(args, fmt);
-  VM_SET_ERROR(vm, newStringVaArgs(vm, fmt, args));
+  String* message = newStringVaArgs(vm, fmt, args);
   va_end(args);
+  VM_SET_ERROR(vm, message);
+}
+
+ExecutionStatus GetExecutionStatus(const VM* vm) {
+  if (vm == NULL)
+    return EXECUTION_NONE;
+  if (vm->fiber != NULL) {
+    if (vm->fiber->error != NULL) {
+      // A fatal marker is one-way: when it is set the exception field is kept
+      // null so a fatal state can never be mistaken for a catchable exception.
+      return vm->fiber->fatal_error ? EXECUTION_FATAL : EXECUTION_EXCEPTION;
+    }
+    return EXECUTION_OK;
+  }
+  // The top-level fiber is unwound after Run*/Call* return. The VM-level
+  // snapshot keeps the last outcome queryable by host applications.
+  return vm->last_status;
+}
+
+bool HasPendingException(const VM* vm) {
+  return GetExecutionStatus(vm) == EXECUTION_EXCEPTION;
+}
+
+bool HasFatalError(const VM* vm) {
+  return GetExecutionStatus(vm) == EXECUTION_FATAL;
+}
+
+const char* GetErrorMessage(const VM* vm) {
+  if (vm == NULL)
+    return NULL;
+  if (vm->fiber != NULL)
+    return (vm->fiber->error != NULL) ? vm->fiber->error->data : NULL;
+  return (vm->last_error != NULL) ? vm->last_error->data : NULL;
 }
 
 void* GetThis(const VM* vm) {
@@ -784,13 +859,13 @@ bool CheckArgcRange(VM* vm, int argc, int min, int max) {
   if (argc < min) {
     char buff[STR_INT_BUFF_SIZE];
     sprintf(buff, "%d", min);
-    VM_SET_ERROR(vm, stringFormat(vm, "Expected at least $ argument(s).", buff));
+    vmRaiseTypeErrorString(vm, stringFormat(vm, "Expected at least $ argument(s).", buff));
     return false;
 
   } else if (argc > max) {
     char buff[STR_INT_BUFF_SIZE];
     sprintf(buff, "%d", max);
-    VM_SET_ERROR(vm, stringFormat(vm, "Expected at most $ argument(s).", buff));
+    vmRaiseTypeErrorString(vm, stringFormat(vm, "Expected at most $ argument(s).", buff));
     return false;
   }
 
@@ -803,7 +878,8 @@ bool CheckArgcRange(VM* vm, int argc, int min, int max) {
   do { \
     char buff[STR_INT_BUFF_SIZE]; \
     sprintf(buff, "%d", slot); \
-    VM_SET_ERROR(vm, stringFormat(vm, "Argument $ must be a $.", buff, ty_name)); \
+    vmRaiseTypeErrorString( \
+      vm, stringFormat(vm, "Argument $ must be a $.", buff, ty_name)); \
   } while (false)
 
 // FIXME: Encourage use of `GetSlotBool()` if strictly extracting boolean values.
@@ -846,7 +922,7 @@ bool ValidateSlotInteger(VM* vm, int slot, int32_t* value) {
     return false;
 
   if (floor(n) != n) {
-    VM_SET_ERROR(vm, newString(vm, "Expected an integer got float."));
+    vmRaiseTypeError(vm, "Expected an integer got float.");
     return false;
   }
 
@@ -1218,7 +1294,7 @@ bool ListInsert(VM* vm, int list, int32_t index, int value) {
     index = l->elements.count + index + 1;
 
   if (index < 0 || (uint32_t) index > l->elements.count) {
-    VM_SET_ERROR(vm, newString(vm, "Index out of bounds."));
+    vmRaiseIndexError(vm, "Index out of bounds.");
     return false;
   }
 
@@ -1250,7 +1326,7 @@ bool ListPop(VM* vm, int list, int32_t index, int popped) {
     index += l->elements.count;
 
   if (index < 0 || (uint32_t) index >= l->elements.count) {
-    VM_SET_ERROR(vm, newString(vm, "Index out of bounds."));
+    vmRaiseIndexError(vm, "Index out of bounds.");
     return false;
   }
 
@@ -1303,7 +1379,7 @@ bool CallFunction(VM* vm, int fn, int argc, int argv, int ret) {
     return !VM_HAS_ERROR(vm);
   }
 
-  VM_SET_ERROR(vm, newString(vm, "Expected a Callable."));
+  vmRaiseTypeError(vm, "Expected a Callable.");
   return false;
 }
 
@@ -1344,7 +1420,8 @@ bool CallMethod(VM* vm, int instance, const char* method, int argc, int argv, in
     return !VM_HAS_ERROR(vm);
   }
 
-  VM_SET_ERROR(vm, stringFormat(vm, "Instance has no method named '$'.", method));
+  vmRaiseAttributeErrorString(
+      vm, stringFormat(vm, "Instance has no method named '$'.", method));
   return false;
 }
 

@@ -5,6 +5,7 @@
 
 #include "saynaa_value.h"
 
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_import.h"
 #include "../runtime/saynaa_vm.h"
 #include "../utils/saynaa_utils.h"
@@ -197,10 +198,16 @@ static void popMarkedObjectsInternal(Object* obj, VM* vm) {
         Module* module = (Module*) obj;
         vm->bytes_allocated += sizeof(Module);
 
-        markObject(vm, &module->path->_super);
-        markObject(vm, &module->name->_super);
-        markObject(vm, &module->context->_super);
-        markObject(vm, &module->body->_super);
+        // markObject() accepts NULL, but forming &NULL->_super is undefined
+        // behaviour. Guard every pointer before taking its member address.
+        if (module->path != NULL)
+          markObject(vm, &module->path->_super);
+        if (module->name != NULL)
+          markObject(vm, &module->name->_super);
+        if (module->context != NULL)
+          markObject(vm, &module->context->_super);
+        if (module->body != NULL)
+          markObject(vm, &module->body->_super);
       }
       break;
 
@@ -209,7 +216,8 @@ static void popMarkedObjectsInternal(Object* obj, VM* vm) {
         Function* func = (Function*) obj;
         vm->bytes_allocated += sizeof(Function);
 
-        markObject(vm, &func->owner->_super);
+        if (func->owner != NULL)
+          markObject(vm, &func->owner->_super);
 
         // If a garbage collection is triggered when allocating a name string
         // for this function, it's [fn] property will be NULL.
@@ -279,9 +287,16 @@ static void popMarkedObjectsInternal(Object* obj, VM* vm) {
         }
         vm->bytes_allocated += sizeof(CallFrame) * fiber->frame_capacity;
 
-        markObject(vm, &fiber->caller->_super);
-        markObject(vm, &fiber->native->_super);
-        markObject(vm, &fiber->error->_super);
+        // markObject() ignores NULL, but forming &NULL->_super is undefined
+        // behaviour. Guard the pointer before taking the member address.
+        if (fiber->caller != NULL)
+          markObject(vm, &fiber->caller->_super);
+        if (fiber->native != NULL)
+          markObject(vm, &fiber->native->_super);
+        if (fiber->error != NULL)
+          markObject(vm, &fiber->error->_super);
+        markValue(vm, fiber->exception);
+        vmMarkTryFrames(vm, fiber);
 
         markValue(vm, fiber->thiz);
       }
@@ -291,11 +306,14 @@ static void popMarkedObjectsInternal(Object* obj, VM* vm) {
       {
         Class* cls = (Class*) obj;
         vm->bytes_allocated += sizeof(Class);
-        markObject(vm, &cls->owner->_super);
-        markObject(vm, &cls->name->_super);
+        if (cls->owner != NULL)
+          markObject(vm, &cls->owner->_super);
+        if (cls->name != NULL)
+          markObject(vm, &cls->name->_super);
         if (cls->method_lookup != NULL)
           markObject(vm, &cls->method_lookup->_super);
-        markObject(vm, &cls->static_attribs->_super);
+        if (cls->static_attribs != NULL)
+          markObject(vm, &cls->static_attribs->_super);
         // don't need to mark magic_methods, they are all in cls->methods.
 
         markClosureBuffer(vm, &cls->methods);
@@ -381,6 +399,12 @@ String* newStringLength(VM* vm, const char* text, uint32_t length) {
     memcpy(string->data, text, length);
   string->hash = utilHashStringLength(string->data, string->length);
 
+  return string;
+}
+
+String* newStringUninitialized(VM* vm, uint32_t length) {
+  String* string = _allocateString(vm, length);
+  string->hash = 0;
   return string;
 }
 
@@ -622,6 +646,9 @@ Fiber* newFiber(VM* vm, Closure* closure) {
 
   fiber->state = FIBER_NEW;
   fiber->closure = closure;
+  fiber->exception = VAR_NULL;
+  fiber->fatal_error = false;
+  fiber->try_stack = NULL;
 
   if (closure == NULL || closure->fn->is_native) {
     // For native functions, we're only using stack for parameters,
@@ -979,7 +1006,7 @@ String* stringReplace(VM* vm, String* thiz, String* old, String* new_, int32_t c
     // Note that since we're not allocating anything else here, this string
     // doesn't needs to pushed to VM's temp references.
     if (replacedc == 0) {
-      replaced = newStringLength(vm, "", length);
+      replaced = newStringUninitialized(vm, length);
       d = replaced->data;
     }
 
@@ -1724,6 +1751,7 @@ void freeObject(VM* vm, Object* thiz) {
     case OBJ_FIBER:
       {
         Fiber* fiber = (Fiber*) thiz;
+        vmFreeTryFrames(vm, fiber);
         DEALLOCATE_ARRAY(vm, fiber->stack, Var, fiber->stack_size);
         DEALLOCATE_ARRAY(vm, fiber->frames, CallFrame, fiber->frame_capacity);
         DEALLOCATE(vm, fiber, Fiber);

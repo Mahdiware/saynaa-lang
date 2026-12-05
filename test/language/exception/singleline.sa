@@ -1,0 +1,8 @@
+# expect: single
+# expect: single fin
+# expect: single cleanup
+# expect: general
+
+try raise ValueError("single") catch ValueError as err print(err) end
+try raise ValueError("single fin") catch ValueError as err print(err) finally print("single cleanup") end
+try print("general") catch Exception as err print("wrong") end

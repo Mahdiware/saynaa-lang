@@ -65,8 +65,9 @@ static void* _zipNew(VM* vm) {
 }
 
 static void zipSetMinizError(VM* vm, mz_zip_archive* archive, const char* action) {
-  SetRuntimeErrorFmt(vm, "Failed to %s zip archive: %s.", action,
-                     mz_zip_get_error_string(mz_zip_get_last_error(archive)));
+  vmRaiseOSErrorString(
+      vm, stringFormat(vm, "Failed to $ zip archive: $.", action,
+                       mz_zip_get_error_string(mz_zip_get_last_error(archive))));
 }
 
 static void zipCloseInternal(VM* vm, Zip* zip, bool report_errors) {
@@ -107,7 +108,7 @@ static void zipCloseInternal(VM* vm, Zip* zip, bool report_errors) {
   zip->finalized = false;
 
   if (!ok && report_errors && !VM_HAS_ERROR(vm))
-    SetRuntimeError(vm, "Failed to close zip archive.");
+    vmRaiseOSError(vm, "Failed to close zip archive.");
 }
 
 static void _zipDelete(VM* vm, void* ptr) {
@@ -159,13 +160,13 @@ static const char* zipArcnameFromSource(const char* source) {
 
 static bool zipInitArchive(VM* vm, Zip* zip, const char* path, const char* mode) {
   if (zip->state != ZIP_STATE_CLOSED) {
-    SetRuntimeError(vm, "Zip archive is already open.");
+    vmRaiseValueError(vm, "Zip archive is already open.");
     return false;
   }
 
   char* path_copy = copyCString(vm, path);
   if (path_copy == NULL) {
-    SetRuntimeError(vm, "Failed to copy zip path.");
+    vmRaiseMemoryError(vm, "Failed to copy zip path.");
     return false;
   }
 
@@ -207,7 +208,7 @@ static bool zipInitArchive(VM* vm, Zip* zip, const char* path, const char* mode)
     // Exclusive create: fail if exists
     if (access(path_copy, F_OK) == 0) {
       Realloc(vm, path_copy, 0);
-      SetRuntimeErrorFmt(vm, "File '%s' already exists.", path);
+      vmRaiseOSErrorString(vm, stringFormat(vm, "File '$' already exists.", path));
       return false;
     }
     status = mz_zip_writer_init_file(&zip->archive, path_copy, 0);
@@ -225,7 +226,8 @@ static bool zipInitArchive(VM* vm, Zip* zip, const char* path, const char* mode)
 
   } else {
     Realloc(vm, path_copy, 0);
-    SetRuntimeErrorFmt(vm, "Invalid Zip mode '%s'. Use 'r', 'w', 'a' or 'x'.", mode);
+    vmRaiseValueErrorString(
+        vm, stringFormat(vm, "Invalid Zip mode '$'. Use 'r', 'w', 'a' or 'x'.", mode));
     return false;
   }
 
@@ -247,7 +249,7 @@ static bool zipInitArchive(VM* vm, Zip* zip, const char* path, const char* mode)
 
 static bool zipRequireOpen(VM* vm, Zip* zip) {
   if (zip->state == ZIP_STATE_CLOSED) {
-    SetRuntimeError(vm, "Zip archive is closed.");
+    vmRaiseValueError(vm, "Zip archive is closed.");
     return false;
   }
   return true;
@@ -257,7 +259,7 @@ static bool zipRequireReader(VM* vm, Zip* zip) {
   if (!zipRequireOpen(vm, zip))
     return false;
   if (zip->state != ZIP_STATE_READER) {
-    SetRuntimeError(vm, "Zip archive is not open for reading.");
+    vmRaiseValueError(vm, "Zip archive is not open for reading.");
     return false;
   }
   return true;
@@ -267,11 +269,11 @@ static bool zipRequireWriter(VM* vm, Zip* zip) {
   if (!zipRequireOpen(vm, zip))
     return false;
   if (zip->state != ZIP_STATE_WRITER) {
-    SetRuntimeError(vm, "Zip archive is not open for writing.");
+    vmRaiseValueError(vm, "Zip archive is not open for writing.");
     return false;
   }
   if (zip->finalized) {
-    SetRuntimeError(vm, "Zip archive has already been finalized.");
+    vmRaiseValueError(vm, "Zip archive has already been finalized.");
     return false;
   }
   return true;
@@ -282,7 +284,7 @@ static bool zipRequireEdit(VM* vm, Zip* zip) {
     return false;
 
   if (zip->state != ZIP_STATE_EDITOR) {
-    SetRuntimeError(vm, "Zip archive is not editable.");
+    vmRaiseValueError(vm, "Zip archive is not editable.");
     return false;
   }
 
@@ -421,11 +423,11 @@ saynaa_function(_zipAdd, "Zip.ZipFile.add(name:String, data:String, [level:Numbe
     if (!ValidateSlotNumber(vm, 3, &level_number))
       return;
     if (floor(level_number) != level_number) {
-      SetRuntimeError(vm, "Expected an integer compression level.");
+      vmRaiseTypeError(vm, "Expected an integer compression level.");
       return;
     }
     if (level_number < -1 || level_number > 10) {
-      SetRuntimeError(vm, "Compression level should be in range -1 to 10.");
+      vmRaiseValueError(vm, "Compression level should be in range -1 to 10.");
       return;
     }
     level = (int) level_number;
@@ -470,11 +472,11 @@ saynaa_function(_zipAddFile,
     if (!ValidateSlotNumber(vm, 3, &level_number))
       return;
     if (floor(level_number) != level_number) {
-      SetRuntimeError(vm, "Expected an integer compression level.");
+      vmRaiseTypeError(vm, "Expected an integer compression level.");
       return;
     }
     if (level_number < -1 || level_number > 10) {
-      SetRuntimeError(vm, "Compression level should be in range -1 to 10.");
+      vmRaiseValueError(vm, "Compression level should be in range -1 to 10.");
       return;
     }
     level = (int) level_number;
@@ -515,7 +517,7 @@ saynaa_function(_zipExtract, "Zip.ZipFile.extract(entry:String|Number) -> String
     if (!ValidateSlotInteger(vm, 1, &index))
       return;
     if (index < 0) {
-      SetRuntimeError(vm, "Entry index cannot be negative.");
+      vmRaiseIndexError(vm, "Entry index cannot be negative.");
       return;
     }
     if (!zipReadEntryAtIndex(vm, zip, (mz_uint) index))
@@ -523,7 +525,7 @@ saynaa_function(_zipExtract, "Zip.ZipFile.extract(entry:String|Number) -> String
     return;
   }
 
-  SetRuntimeError(vm, "Entry must be a string name or number index.");
+  vmRaiseTypeError(vm, "Entry must be a string name or number index.");
 }
 
 saynaa_function(
@@ -558,13 +560,13 @@ saynaa_function(
     if (!ValidateSlotInteger(vm, 1, &index))
       return;
     if (index < 0) {
-      SetRuntimeError(vm, "Entry index cannot be negative.");
+      vmRaiseIndexError(vm, "Entry index cannot be negative.");
       return;
     }
     ok = mz_zip_reader_extract_to_file(&zip->archive, (mz_uint) index, out, 0);
 
   } else {
-    SetRuntimeError(vm, "Entry must be a string name or number index.");
+    vmRaiseTypeError(vm, "Entry must be a string name or number index.");
     return;
   }
 
@@ -663,7 +665,8 @@ saynaa_function(_zipStat, "Zip.ZipFile.stat(entry:String|Number) -> Map",
 
     int located = mz_zip_reader_locate_file(&zip->archive, name, NULL, 0);
     if (located < 0) {
-      SetRuntimeErrorFmt(vm, "File '%s' was not found in the archive.", name);
+      vmRaiseKeyErrorString(
+          vm, stringFormat(vm, "File '$' was not found in the archive.", name));
       return;
     }
     index = (int32_t) located;
@@ -672,12 +675,12 @@ saynaa_function(_zipStat, "Zip.ZipFile.stat(entry:String|Number) -> Map",
     if (!ValidateSlotInteger(vm, 1, &index))
       return;
     if (index < 0) {
-      SetRuntimeError(vm, "Entry index cannot be negative.");
+      vmRaiseIndexError(vm, "Entry index cannot be negative.");
       return;
     }
 
   } else {
-    SetRuntimeError(vm, "Entry must be a string name or number index.");
+    vmRaiseTypeError(vm, "Entry must be a string name or number index.");
     return;
   }
 
@@ -863,7 +866,7 @@ saynaa_function(
     if (!ValidateSlotInteger(vm, 1, &index))
       return;
     if (index < 0) {
-      SetRuntimeError(vm, "Entry index cannot be negative.");
+      vmRaiseIndexError(vm, "Entry index cannot be negative.");
       return;
     }
     if (!zipReadEntryAtIndex(vm, zip, (mz_uint) index))
@@ -871,7 +874,7 @@ saynaa_function(
     return;
   }
 
-  SetRuntimeError(vm, "Entry must be a string name or number index.");
+  vmRaiseTypeError(vm, "Entry must be a string name or number index.");
 }
 
 saynaa_function(

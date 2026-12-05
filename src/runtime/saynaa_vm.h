@@ -15,11 +15,29 @@ extern "C" {
 // Evaluated to "true" if a runtime error set on the current fiber.
 #define VM_HAS_ERROR(vm) (vm->fiber->error != NULL)
 
-// Set the error message [err] to the [vm]'s current fiber.
-#define VM_SET_ERROR(vm, err) \
+// Start a new top-level operation: clear the VM-level outcome snapshot used by
+// GetExecutionStatus(). Nested VM calls must NOT use this, as it would erase a
+// fatal state that is still propagating through the current fiber.
+void vmResetExecutionStatus(VM* vm);
+
+// Every recoverable language level error is raised through the shared
+// exception API. The default class for untyped error sites is RuntimeError;
+// specific operations use the typed vmRaise*() entry points instead.
+// [err] must remain reachable (normally via vmPushTempRef()) for the call.
+void vmRaiseDefaultError(VM* vm, String* err);
+
+#define VM_SET_ERROR(vm, err) vmRaiseDefaultError((vm), (err))
+
+// Only for internal VM invariant violations / corrupted bytecode. Such errors
+// are deliberately NOT catchable by script code and are reported as fatal.
+#define VM_SET_FATAL_ERROR(vm, err) \
   do { \
     ASSERT(!VM_HAS_ERROR(vm), OOPS); \
     (vm->fiber->error = err); \
+    (vm->fiber->exception = VAR_NULL); \
+    (vm->fiber->fatal_error = true); \
+    (vm->last_status = EXECUTION_FATAL); \
+    (vm->last_error = (err)); \
   } while (false)
 
 // A doubly link list of vars that have reference in the host application.
@@ -115,6 +133,12 @@ struct VM {
   // time vm taked.
   double time;
 
+  // Outcome snapshot for the public GetExecutionStatus() API. The top-level
+  // fiber is unwound to NULL after a Run*/Call* operation, so the status of
+  // the last operation must be kept at VM level as well.
+  ExecutionStatus last_status;
+  String* last_error;
+
   // Current compiler reference to mark it's heap allocated objects. Note that
   // The compiler isn't heap allocated. It'll be a link list of all the
   // compiler we have so far. A new compiler will be created and appended when
@@ -153,6 +177,9 @@ struct VM {
   // type of the objects are enums starting from 0 we can directly get the
   // class by using their enum (ex: primitives[OBJ_LIST]).
   Class* builtin_classes[vINSTANCE];
+
+  // Built in exception classes (indexed by BuiltinException).
+  Class* builtin_exceptions[vBUILTIN_EXCEPTION_COUNT];
 
   // Monomorphic cache for repeated class method lookups.
   Class* method_cache_class;

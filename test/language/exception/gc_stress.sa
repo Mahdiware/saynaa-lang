@@ -1,0 +1,30 @@
+# Exercise GC marking of try frames, pending exceptions and exception instances.
+# A null-member-address in the GC marker used to be reachable while a pending
+# exception and its frames were being traced.
+#
+# expect: gc stress ok
+
+caught = 0
+
+function make_objects(n)
+  values = []
+  for i in 1..n
+    values.append("item-${i}-${'padding' * 8}")
+  end
+  return values
+end
+
+for round in 1..21
+  try
+    data = make_objects(32)
+    raise ValueError("boom-${round}")
+  catch ValueError as err
+    assert("${err}" == "boom-${round}")
+    caught += 1
+  finally
+    cleanup = make_objects(32)
+  end
+end
+assert(caught == 20)
+
+print("gc stress ok")

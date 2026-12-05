@@ -965,9 +965,9 @@ void registerModuleSsl(VM* vm) {
 // instead of failing to compile or crashing at runtime.
 saynaa_function(_sslUnavailable, "ssl.* -> Var",
                 "The ssl module requires OpenSSL development files at build time.") {
-  SetRuntimeError(vm,
-                  "The ssl module requires OpenSSL. Rebuild Saynaa with "
-                  "OpenSSL headers and libraries available.");
+  vmRaiseNotImplementedError(
+      vm, "The ssl module requires OpenSSL. Rebuild Saynaa with "
+          "OpenSSL headers and libraries available.");
 }
 
 void registerModuleSsl(VM* vm) {

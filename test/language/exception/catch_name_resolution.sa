@@ -1,0 +1,32 @@
+# expect: global alias caught
+# expect: local alias caught
+# expect: builtin name caught
+# expect: resolution ok
+
+# Catch classes are resolved with the language's ordinary name lookup, so
+# globals and locals that reference exception classes all work.
+ErrorType = ValueError
+
+try
+  raise ErrorType("invalid")
+catch ErrorType as err
+  print("global alias caught")
+end
+
+function local_alias()
+  LocalType = TypeError
+  try
+    raise LocalType("local")
+  catch LocalType as err
+    print("local alias caught")
+  end
+end
+local_alias()
+
+try
+  raise ValueError("builtin")
+catch ValueError as err
+  print("builtin name caught")
+end
+
+print("resolution ok")

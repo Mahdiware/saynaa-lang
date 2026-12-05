@@ -6,6 +6,7 @@
 #include "saynaa_compiler.h"
 
 #include "../runtime/saynaa_core.h"
+#include "../runtime/saynaa_exceptions.h"
 #include "../runtime/saynaa_vm.h"
 #include "../shared/saynaa_buffers.h"
 #include "../utils/saynaa_debug.h"
@@ -104,6 +105,11 @@ typedef enum {
   TK_CONTINUE, // continue
   TK_RETURN,   // return
 
+  TK_TRY,     // try
+  TK_CATCH,   // catch
+  TK_FINALLY, // finally
+  TK_RAISE,   // raise
+
   TK_NAME, // identifier
 
   TK_NUMBER, // number literal
@@ -166,6 +172,10 @@ static _Keyword _keywords[] = {
     {"break", 5, TK_BREAK},
     {"continue", 8, TK_CONTINUE},
     {"return", 6, TK_RETURN},
+    {"try", 3, TK_TRY},
+    {"catch", 5, TK_CATCH},
+    {"finally", 7, TK_FINALLY},
+    {"raise", 5, TK_RAISE},
 
     {NULL, 0, (_TokenType) (0)}, // Sentinel to mark the end of the array.
 };
@@ -432,6 +442,10 @@ struct Compiler {
   // meaningless).
   bool is_last_call;
 
+  // Number of enclosing try constructs. Tail calls are disabled inside them
+  // because a try/finally frame must remain bound to its call frame.
+  int try_depth;
+
   // Since the compiler manually call some builtin functions we need to cache
   // the index of the functions in order to prevent search for them each time.
   int bifn_list_join;
@@ -510,6 +524,7 @@ static void compilerInit(Compiler* compiler, VM* vm, const char* source,
   compiler->can_define = true;
   compiler->new_local = false;
   compiler->is_last_call = false;
+  compiler->try_depth = 0;
 
   UintBufferInit(&compiler->global_names);
 
@@ -552,7 +567,7 @@ static void reportError(Parser* parser, bool runtime, Token tk, const char* fmt,
     ASSERT(size >= 0, "vnsprintf() failed.");
     ByteBufferReserve(&buff, vm, size);
     vsnprintf((char*) buff.data, size, fmt, args);
-    VM_SET_ERROR(vm, newString(vm, (char*) buff.data));
+    vmRaiseBuiltinErrorString(vm, vSyntaxError, newString(vm, (char*) buff.data));
     ByteBufferClear(&buff, vm);
     return;
   }
@@ -1358,7 +1373,9 @@ static bool matchEndStatement(Compiler* compiler) {
 
   // In the below statement we don't require any new lines or semicolons.
   // 'if cond then stmnt1 else if cond2 then stmnt2 else stmnt3 end'
-  if (peek(compiler) == TK_END || peek(compiler) == TK_ELSE || peek(compiler) == TK_ELIF)
+  // The exception keywords also delimit a single-line try statement.
+  if (peek(compiler) == TK_END || peek(compiler) == TK_ELSE || peek(compiler) == TK_ELIF
+      || peek(compiler) == TK_CATCH || peek(compiler) == TK_FINALLY)
     return true;
 
   return false;
@@ -1455,6 +1472,12 @@ static int findBuiltinClass(const VM* vm, const char* name, uint32_t length) {
   return -1;
 }
 
+// Find a built in exception class and returns its index, or -1 when not found.
+// The shared helper also handles compatibility aliases such as "IOError".
+static int findBuiltinException(const VM* vm, const char* name, uint32_t length) {
+  return vmBuiltinExceptionIndexByName(vm, name, length);
+}
+
 // Find the local with the [name] in the given function [func] and return
 // it's index, if not found returns -1.
 static int findLocal(Func* func, const char* name, uint32_t length) {
@@ -1540,6 +1563,7 @@ typedef enum {
   NAME_GLOBAL_VAR,
   NAME_BUILTIN_FN, //< Native builtin function.
   NAME_BUILTIN_TY, //< Builtin primitive type classes.
+  NAME_BUILTIN_EXC, //< Builtin exception classes.
 } NameDefnType;
 
 // Identifier search result.
@@ -1601,6 +1625,13 @@ static NameSearchResult compilerSearchName(Compiler* compiler, const char* name,
   index = findBuiltinClass(compiler->parser.vm, name, length);
   if (index != -1) {
     result.type = NAME_BUILTIN_TY;
+    result.index = index;
+    return result;
+  }
+
+  index = findBuiltinException(compiler->parser.vm, name, length);
+  if (index != -1) {
+    result.type = NAME_BUILTIN_EXC;
     result.index = index;
     return result;
   }
@@ -1742,6 +1773,10 @@ GrammarRule rules[] = {
     /* TK_BREAK       */ NO_RULE,
     /* TK_CONTINUE    */ NO_RULE,
     /* TK_RETURN      */ NO_RULE,
+    /* TK_TRY         */ NO_RULE,
+    /* TK_CATCH       */ NO_RULE,
+    /* TK_FINALLY     */ NO_RULE,
+    /* TK_RAISE       */ NO_RULE,
     /* TK_NAME        */ {exprName, NULL, NO_INFIX},
     /* TK_NUMBER      */ {exprLiteral, NULL, NO_INFIX},
     /* TK_STRING      */ {exprLiteral, NULL, NO_INFIX},
@@ -1800,6 +1835,11 @@ static void emitPushValue(Compiler* compiler, NameDefnType type, int index) {
       emitOpcode(compiler, OP_PUSH_BUILTIN_TY);
       emitByte(compiler, index);
       return;
+
+    case NAME_BUILTIN_EXC:
+      emitOpcode(compiler, OP_PUSH_BUILTIN_EXC);
+      emitByte(compiler, index);
+      return;
   }
 }
 
@@ -1812,6 +1852,7 @@ static void emitStoreValue(Compiler* compiler, NameDefnType type, int index) {
     case NAME_NOT_DEFINED:
     case NAME_BUILTIN_FN:
     case NAME_BUILTIN_TY:
+    case NAME_BUILTIN_EXC:
       {
         if (compiler->parser.has_errors)
           return;
@@ -2009,7 +2050,7 @@ static void exprName(Compiler* compiler) {
       // all the globals before entering a local scope.
 
       if (result.type == NAME_NOT_DEFINED || result.type == NAME_BUILTIN_FN
-          || result.type == NAME_BUILTIN_TY) {
+          || result.type == NAME_BUILTIN_TY || result.type == NAME_BUILTIN_EXC) {
         // In module scope, only top-level assignments create globals.
         // Nested blocks create locals to keep block scope.
         if (compiler->func->type == FUNC_MAIN && compiler->scope_depth == DEPTH_GLOBAL) {
@@ -2945,13 +2986,19 @@ static void emitFunctionEnd(Compiler* compiler) {
   emitOpcode(compiler, OP_END);
 }
 
-// Update the jump offset.
-static void patchJump(Compiler* compiler, int addr_index) {
-  int offset = (int) _FN->opcodes.count - (addr_index + 2 /*bytes index*/);
-  ASSERT(offset < MAX_JUMP, "Too large address offset to jump to.");
+// Update a jump to an explicit target instruction index. The target may point
+// backwards (loops) or forwards (branches) relative to the operand.
+static void patchJumpTo(Compiler* compiler, int addr_index, int target) {
+  int offset = target - (addr_index + 2 /*bytes index*/);
+  ASSERT(offset >= 0 && offset < MAX_JUMP, "Too large address offset to jump to.");
 
   _FN->opcodes.data[addr_index] = (offset >> 8) & 0xff;
   _FN->opcodes.data[addr_index + 1] = offset & 0xff;
+}
+
+// Update the jump offset to point to the current instruction.
+static void patchJump(Compiler* compiler, int addr_index) {
+  patchJumpTo(compiler, addr_index, (int) _FN->opcodes.count);
 }
 
 // Update the size value for OP_PUSH_LIST instruction.
@@ -2969,11 +3016,16 @@ typedef enum {
   BLOCK_LOOP,
   BLOCK_IF,
   BLOCK_ELSE,
+  BLOCK_TRY,
+  BLOCK_CATCH,
+  BLOCK_FINALLY,
 } BlockType;
 
 static void compileStatement(Compiler* compiler);
 static void compileBlockBody(Compiler* compiler, BlockType type);
 static void compileNamedFunctionStatement(Compiler* compiler);
+static void compileRaiseStatement(Compiler* compiler);
+static void compileTryStatement(Compiler* compiler);
 
 // Compile a class and return it's index in the module's types buffer.
 static int compileClass(Compiler* compiler) {
@@ -3355,8 +3407,10 @@ static void compileBlockBody(Compiler* compiler, BlockType type) {
   } else if (type == BLOCK_ELSE) {
     skipNewLines(compiler);
 
-  } else if (type == BLOCK_FUNC) {
-    // Function body doesn't require a 'do' or 'then' delimiter to enter.
+  } else if (type == BLOCK_FUNC || type == BLOCK_TRY || type == BLOCK_CATCH
+             || type == BLOCK_FINALLY) {
+    // Function and exception blocks don't require a 'do' or 'then' delimiter
+    // to enter; both single-line and multiline forms are supported.
     skipNewLines(compiler);
 
   } else {
@@ -3367,7 +3421,9 @@ static void compileBlockBody(Compiler* compiler, BlockType type) {
 
   _TokenType next = peek(compiler);
   while (!(next == TK_END || next == TK_EOF
-           || ((type == BLOCK_IF) && (next == TK_ELSE || next == TK_ELIF)))) {
+           || ((type == BLOCK_IF) && (next == TK_ELSE || next == TK_ELIF))
+           || ((type == BLOCK_TRY || type == BLOCK_CATCH)
+               && (next == TK_CATCH || next == TK_FINALLY)))) {
     compileStatement(compiler);
     skipNewLines(compiler);
 
@@ -3740,7 +3796,7 @@ static void compileStatement(Compiler* compiler) {
     // Pop all the locals at the loop's body depth.
     compilerPopLocals(compiler, compiler->loop->depth + 1);
 
-    emitOpcode(compiler, OP_JUMP);
+    emitOpcode(compiler, OP_BREAK);
     int patch = emitShort(compiler, 0xffff); //< Will be patched.
     compiler->loop->patches[compiler->loop->patch_count++] = patch;
 
@@ -3754,7 +3810,9 @@ static void compileStatement(Compiler* compiler) {
     // Pop all the locals at the loop's body depth.
     compilerPopLocals(compiler, compiler->loop->depth + 1);
 
-    emitLoopJump(compiler);
+    emitOpcode(compiler, OP_CONTINUE);
+    int continue_offset = (int) _FN->opcodes.count - compiler->loop->start + 2;
+    emitShort(compiler, continue_offset);
 
   } else if (match(compiler, TK_RETURN)) {
     if (compiler->scope_depth == DEPTH_GLOBAL
@@ -3782,7 +3840,7 @@ static void compileStatement(Compiler* compiler) {
 
       // If the last expression parsed with compileExpression() is a call
       // is_last_call would be true by now.
-      if (compiler->is_last_call) {
+      if (compiler->is_last_call && compiler->try_depth == 0) {
         // Tail call optimization disabled at debug mode.
         if (compiler->options && compiler->options->debug) {
           ASSERT(_FN->opcodes.count >= 2, OOPS); // OP_CALL, argc
@@ -3794,6 +3852,12 @@ static void compileStatement(Compiler* compiler) {
       consumeEndStatement(compiler);
       emitOpcode(compiler, OP_RETURN);
     }
+  } else if (match(compiler, TK_RAISE)) {
+    compileRaiseStatement(compiler);
+
+  } else if (match(compiler, TK_TRY)) {
+    compileTryStatement(compiler);
+
   } else if (match(compiler, TK_IF)) {
     compileIfStatement(compiler, false);
 
@@ -3826,6 +3890,229 @@ static void compileStatement(Compiler* compiler) {
     emitOpcode(compiler, OP_POP);
 }
 
+// Compiles `raise <expression>`. The expression must evaluate to an instance
+// of a class in the BaseException hierarchy; that is validated at runtime.
+static void compileRaiseStatement(Compiler* compiler) {
+  skipNewLines(compiler);
+  compilePureExpression(compiler);
+  emitOpcode(compiler, OP_RAISE);
+  consumeEndStatement(compiler);
+}
+
+// Compiles the complete try/catch/finally construct.
+//
+//   try <body> catch Class as name <body> ... [finally <body>] end
+//
+// Catch class expressions are evaluated when the try is entered, so the VM can
+// match a raised instance against actual class objects (and their inheritance
+// chain) without relying on names.
+static void compileTryStatement(Compiler* compiler) {
+  VM* vm = compiler->parser.vm;
+
+  typedef struct {
+    Token class_tk;
+    Token name_tk;
+    int handler_patch;
+    int handler_ip;
+  } CatchInfo;
+
+  CatchInfo* catches = NULL;
+  int catch_count = 0;
+  int catch_capacity = 0;
+
+  compiler->try_depth++;
+
+  // The compiler is single pass and consumes tokens in source order: the
+  // protected body appears before the catch headers, but the class values must
+  // be evaluated before the body is entered. Do a light lookahead over the
+  // tokens (nesting aware), record the header tokens, then restore the parser
+  // and emit the real bytecode in the correct order.
+  Parser saved_parser = compiler->parser;
+  int nesting = 0;
+  for (;;) {
+    // Inspect the token the real compiler would see next, then advance. The
+    // first token of the try body is therefore included in the scan as well
+    // (important for `try catch ... end` with an empty body).
+    _TokenType t = peek(compiler);
+    if (t == TK_EOF) {
+      error(compiler, "Unexpected EOF while parsing try statement.");
+      break;
+    }
+
+    bool scan_failed = false;
+    if (t == TK_TRY || t == TK_IF || t == TK_WHILE || t == TK_FOR
+        || t == TK_FUNCTION || t == TK_CLASS) {
+      // Nested block openers always consume their own 'end'.
+      nesting++;
+      lexToken(compiler);
+    } else if (t == TK_END) {
+      nesting--;
+      lexToken(compiler);
+      if (nesting < 0)
+        break; //< The 'end' closing this try statement.
+      scan_failed = compiler->parser.has_syntax_error;
+    } else if (nesting == 0 && t == TK_CATCH) {
+      lexToken(compiler); //< Exception class name.
+      Token class_tk = compiler->parser.current;
+      if (class_tk.type != TK_NAME) {
+        errorAtCurrent(compiler, "Expected an exception class name after 'catch'.");
+        scan_failed = true;
+      } else {
+        lexToken(compiler); //< 'as'.
+        if (compiler->parser.current.type != TK_AS) {
+          errorAtCurrent(compiler, "Expected 'as' after exception class.");
+          scan_failed = true;
+        } else {
+          lexToken(compiler); //< Exception variable name.
+          Token name_tk = compiler->parser.current;
+          if (name_tk.type != TK_NAME) {
+            errorAtCurrent(compiler, "Expected an exception variable name after 'as'.");
+            scan_failed = true;
+          } else {
+            if (catch_count == catch_capacity) {
+              int old_capacity = catch_capacity;
+              catch_capacity = (old_capacity < 4) ? 4 : old_capacity * 2;
+              catches = (CatchInfo*) vmRealloc(vm, catches,
+                                               (size_t) old_capacity * sizeof(CatchInfo),
+                                               (size_t) catch_capacity * sizeof(CatchInfo));
+            }
+            catches[catch_count].class_tk = class_tk;
+            catches[catch_count].name_tk = name_tk;
+            catch_count++;
+            lexToken(compiler); //< Move past the exception variable name.
+          }
+        }
+      }
+      scan_failed = scan_failed || compiler->parser.has_syntax_error;
+    } else {
+      lexToken(compiler);
+      scan_failed = compiler->parser.has_syntax_error;
+    }
+
+    if (scan_failed)
+      break;
+  }
+
+  bool scan_error = compiler->parser.has_syntax_error || compiler->parser.has_errors
+                    || saved_parser.has_errors;
+  compiler->parser = saved_parser;
+  compiler->parser.has_syntax_error = scan_error;
+  compiler->parser.has_errors = scan_error;
+
+  if (compiler->parser.has_syntax_error) {
+    if (catches != NULL)
+      vmRealloc(vm, catches, (size_t) catch_capacity * sizeof(CatchInfo), 0);
+    compiler->try_depth--;
+    return;
+  }
+
+  // Push each catch class. Name lookup is identical to a normal expression's
+  // name lookup, so built in, global and local classes all work here.
+  for (int i = 0; i < catch_count; i++) {
+    Token* tk = &catches[i].class_tk;
+    NameSearchResult result = compilerSearchName(compiler, tk->start, tk->length);
+    if (result.type == NAME_NOT_DEFINED) {
+      int index = 0;
+      moduleAddString(compiler->module, compiler->parser.vm, tk->start, tk->length, &index);
+      emitOpcode(compiler, OP_PUSH_GLOBAL_NAME);
+      emitShort(compiler, index);
+    } else {
+      emitPushValue(compiler, result.type, result.index);
+    }
+  }
+
+  emitOpcode(compiler, OP_PUSH_TRY);
+  compilerChangeStack(compiler, -catch_count); //< Class values are popped.
+
+  emitByte(compiler, catch_count);
+  for (int i = 0; i < catch_count; i++) {
+    catches[i].handler_patch = emitShort(compiler, 0xffff);
+  }
+  int finally_patch = emitShort(compiler, 0xffff);
+  int after_patch = emitShort(compiler, 0xffff);
+
+  // Protected body.
+  compileBlockBody(compiler, BLOCK_TRY);
+  emitOpcode(compiler, OP_TRY_END);
+  int body_end_patch = emitShort(compiler, 0xffff);
+
+  // Catch handlers, in declaration order.
+  for (int i = 0; i < catch_count; i++) {
+    if (compiler->parser.has_syntax_error)
+      break;
+
+    consume(compiler, TK_CATCH, "Expected 'catch'.");
+    consume(compiler, TK_NAME, "Expected an exception class name after 'catch'.");
+    if (compiler->parser.has_syntax_error)
+      break;
+    consume(compiler, TK_AS, "Expected 'as' after exception class.");
+    if (compiler->parser.has_syntax_error)
+      break;
+    consume(compiler, TK_NAME, "Expected an exception variable name after 'as'.");
+    if (compiler->parser.has_syntax_error)
+      break;
+
+    catches[i].name_tk = compiler->parser.previous;
+    catches[i].handler_ip = (int) _FN->opcodes.count;
+
+    // The exception instance is pushed by the VM when this handler is chosen,
+    // and becomes the handler's local variable.
+    emitOpcode(compiler, OP_PUSH_EXCEPTION);
+    compilerEnterBlock(compiler);
+    compilerAddVariable(compiler, catches[i].name_tk.start,
+                        (uint32_t) catches[i].name_tk.length, catches[i].name_tk.line);
+
+    skipNewLines(compiler);
+    _TokenType next = peek(compiler);
+    while (!(next == TK_END || next == TK_EOF || next == TK_CATCH || next == TK_FINALLY)) {
+      compileStatement(compiler);
+      skipNewLines(compiler);
+      next = peek(compiler);
+    }
+
+    compilerExitBlock(compiler);
+    emitOpcode(compiler, OP_TRY_END);
+    int handler_end_patch = emitShort(compiler, 0xffff);
+
+    patchJumpTo(compiler, catches[i].handler_patch, catches[i].handler_ip);
+    // Reuse the field to remember the handler's own end patch; it is patched
+    // once the finally/after addresses are known.
+    catches[i].handler_patch = handler_end_patch;
+  }
+
+  if (compiler->parser.has_syntax_error) {
+    vmRealloc(vm, catches, (size_t) catch_capacity * sizeof(CatchInfo), 0);
+    compiler->try_depth--;
+    return;
+  }
+
+  // Optional finally block, always run on every exit path.
+  int finally_ip = -1;
+  if (match(compiler, TK_FINALLY)) {
+    finally_ip = (int) _FN->opcodes.count;
+    compileBlockBody(compiler, BLOCK_FINALLY);
+    emitOpcode(compiler, OP_END_FINALLY);
+  }
+
+  int after_ip = (int) _FN->opcodes.count;
+  int continuation = (finally_ip != -1) ? finally_ip : after_ip;
+
+  patchJumpTo(compiler, body_end_patch, continuation);
+  for (int i = 0; i < catch_count; i++) {
+    patchJumpTo(compiler, catches[i].handler_patch, continuation);
+  }
+  if (finally_ip != -1) {
+    patchJumpTo(compiler, finally_patch, finally_ip);
+  }
+  patchJumpTo(compiler, after_patch, after_ip);
+
+  vmRealloc(vm, catches, (size_t) catch_capacity * sizeof(CatchInfo), 0);
+
+  compiler->try_depth--;
+  skipNewLines(compiler);
+  consume(compiler, TK_END, "Expected 'end' after try statement.");
+}
+
 static void compileNamedFunctionStatement(Compiler* compiler) {
   if (peek(compiler) != TK_NAME) {
     error(compiler, "Expected a function name.");
@@ -3846,7 +4133,7 @@ static void compileNamedFunctionStatement(Compiler* compiler) {
   bool new_local = false;
 
   if (result.type == NAME_NOT_DEFINED || result.type == NAME_BUILTIN_FN
-      || result.type == NAME_BUILTIN_TY) {
+      || result.type == NAME_BUILTIN_TY || result.type == NAME_BUILTIN_EXC) {
     // In module scope, only top-level definitions are globals.
     if (compiler->func->type == FUNC_MAIN && compiler->scope_depth == DEPTH_GLOBAL) {
       name_type = NAME_GLOBAL_VAR;
@@ -3983,16 +4270,36 @@ Result compile(VM* vm, Module* module, const char* source, const CompileOptions*
   }
 #endif
 
+  // The module body's Func lives on the stack (unlike nested functions, which
+  // are freed in compileFunction()), so its growable arrays must be released
+  // here on every exit path. A catch variable in a try statement is a local of
+  // this function and is what normally makes these arrays non-NULL.
+#define FREE_MAIN_FUNC_ARRAYS() \
+  do { \
+    if (curr_fn.locals != NULL) { \
+      DEALLOCATE_ARRAY(vm, curr_fn.locals, Local, curr_fn.local_capacity); \
+      curr_fn.locals = NULL; \
+    } \
+    if (curr_fn.upvalues != NULL) { \
+      DEALLOCATE_ARRAY(vm, curr_fn.upvalues, UpvalueInfo, curr_fn.upvalue_capacity); \
+      curr_fn.upvalues = NULL; \
+    } \
+  } while (false)
+
   // Return the compilation result.
   if (compiler->parser.has_errors) {
     if (compiler->parser.repl_mode && compiler->parser.need_more_lines) {
       UintBufferClear(&compiler->global_names, vm);
+      FREE_MAIN_FUNC_ARRAYS();
       return RESULT_UNEXPECTED_EOF;
     }
     UintBufferClear(&compiler->global_names, vm);
+    FREE_MAIN_FUNC_ARRAYS();
     return RESULT_COMPILE_ERROR;
   }
   UintBufferClear(&compiler->global_names, vm);
+  FREE_MAIN_FUNC_ARRAYS();
+#undef FREE_MAIN_FUNC_ARRAYS
   return RESULT_SUCCESS;
 }
 

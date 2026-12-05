@@ -1,0 +1,19 @@
+# expect: f finally
+# expect: outer finally
+# expect error: unmatched boom
+
+function f()
+  try
+    raise RuntimeError("unmatched boom")
+  finally
+    print("f finally")
+  end
+end
+
+try
+  f()
+catch ValueError as err
+  print("wrong handler")
+finally
+  print("outer finally")
+end

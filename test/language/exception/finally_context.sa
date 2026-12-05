@@ -1,0 +1,18 @@
+# expect: new from finally
+# expect: old context: old
+# expect: context ok
+
+# A new exception raised by finally takes precedence but keeps the exception
+# it replaced as its implicit __context__.
+try
+  try
+    raise ValueError("old")
+  finally
+    raise RuntimeError("new from finally")
+  end
+catch RuntimeError as err
+  print(err)
+  print("old context: ${err.__context__}")
+end
+
+print("context ok")

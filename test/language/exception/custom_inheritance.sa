@@ -1,0 +1,38 @@
+# expect: Database error: Connection failed
+# expect: parent caught: Custom root
+# expect: message: Custom root
+# expect: identity: true
+# expect: custom hierarchy ok
+
+class DatabaseError(Exception)
+end
+
+class ConnectionError(DatabaseError)
+end
+
+class CustomRoot(BaseException)
+  function _init(message)
+    this.message = message
+  end
+
+  function _str
+    return this.message
+  end
+end
+
+try
+  raise ConnectionError("Connection failed")
+catch DatabaseError as err
+  print("Database error: ${err}")
+end
+
+e = CustomRoot("Custom root")
+try
+  raise e
+catch BaseException as err
+  print("parent caught: ${err}")
+  print("message: ${err.message}")
+  print("identity: ${e == err}")
+end
+
+print("custom hierarchy ok")

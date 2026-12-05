@@ -1,0 +1,31 @@
+# expect: recursion caught
+# expect: recursion caught
+# expect: recursion ok
+
+# Excessive recursion must be a catchable RecursionError, never a crash.
+function forever()
+  forever()
+end
+
+try
+  forever()
+catch RecursionError as err
+  print("recursion caught")
+end
+
+# The guard also applies to native/script call chains.
+function via_native(n)
+  if n > 0
+    1.times(function(i) via_native(n - 1) end)
+  else
+    forever()
+  end
+end
+
+try
+  via_native(3)
+catch RecursionError as err
+  print("recursion caught")
+end
+
+print("recursion ok")

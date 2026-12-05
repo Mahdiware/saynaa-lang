@@ -30,13 +30,13 @@ static bool loadBytecodeFromBuffer(VM* vm, CompileInfo* info,
   Result status = saynaa_bytecode_decode_header(
       source, SAYNAA_BYTECODE_HEADER_SIZE, &header);
   if (status != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Invalid bytecode header.");
+    vmRaiseValueError(vm, "Invalid bytecode header.");
     return false;
   }
 
   status = saynaa_bytecode_validate_header(&header, 0);
   if (status != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Invalid bytecode header.");
+    vmRaiseValueError(vm, "Invalid bytecode header.");
     return false;
   }
 
@@ -44,13 +44,13 @@ static bool loadBytecodeFromBuffer(VM* vm, CompileInfo* info,
   status = saynaa_bytecode_validate_checksum(&header, payload,
                                              header.bytecode_size);
   if (status != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Bytecode checksum mismatch.");
+    vmRaiseValueError(vm, "Bytecode checksum mismatch.");
     return false;
   }
 
   status = saynaa_bytecode_validate_payload(payload, header.bytecode_size);
   if (status != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Invalid bytecode payload.");
+    vmRaiseValueError(vm, "Invalid bytecode payload.");
     return false;
   }
 
@@ -63,7 +63,7 @@ static bool compileSourceToPayload(VM* vm, CompileInfo* info,
                                    const char* source) {
   Result result = CompileStringToBytecode(vm, source, &info->bytecode);
   if (result != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Failed to compile code to bytecode.");
+    vmRaiseSyntaxError(vm, "Failed to compile code to bytecode.");
     return false;
   }
   return true;
@@ -168,7 +168,7 @@ saynaa_function(_compileSave, "Compile.save(out:String) -> Bool",
     return;
 
   if (saynaa_bytecode_save(&info->bytecode, out) != RESULT_SUCCESS) {
-    SetRuntimeError(vm, "Failed to write bytecode output.");
+    vmRaiseOSError(vm, "Failed to write bytecode output.");
     return;
   }
 
@@ -192,7 +192,7 @@ saynaa_function(_compileRun, "Compile.run() -> Null",
     }
     Var module_var = info->target_module->value;
     if (getVarType(module_var) != vMODULE) {
-      SetRuntimeError(vm, "Invalid module handle.");
+      vmRaiseTypeError(vm, "Invalid module handle.");
       return;
     }
 
@@ -202,7 +202,7 @@ saynaa_function(_compileRun, "Compile.run() -> Null",
     Result status = compile(vm, module, info->source, &options);
     if (status != RESULT_SUCCESS) {
       if (!VM_HAS_ERROR(vm))
-        SetRuntimeError(vm, "Failed to compile code.");
+        vmRaiseSyntaxError(vm, "Failed to compile code.");
       return;
     }
     status = vmCallFunction(vm, module->body, 0, NULL, NULL);
