@@ -12,11 +12,13 @@
 #include "../saynaa/saynaa.h"
 #include "../shared/saynaa_bytecode.h"
 #include "../shared/saynaa_readline.h"
+#include "../shared/saynaa_repl.h"
 #include "../shared/saynaa_value.h"
 #include "../utils/saynaa_debug.h"
 #include "../utils/saynaa_utils.h"
 
 #include <math.h>
+#include <signal.h>
 #include <time.h>
 
 #ifdef _WIN32
@@ -434,6 +436,38 @@ void vmResetExecutionStatus(VM* vm) {
   vm->last_error = NULL;
 }
 
+// REPL input cancellation ---------------------------------------------------
+//
+// These flags are deliberately kept outside the VM: they describe the state of
+// an interactive session, not of an execution, and must be safe to touch from
+// a signal handler. RunREPL() consumes a request after every read; the default
+// stdin reader polls the pending flag so a Ctrl+C does not have to wait for a
+// complete line to be typed.
+static volatile sig_atomic_t g_repl_interrupt = 0;
+static volatile sig_atomic_t g_repl_awaiting_continuation = 0;
+
+void RequestReplInterrupt(void) {
+  g_repl_interrupt = 1;
+}
+
+bool ReplInterruptPending(void) {
+  return g_repl_interrupt != 0;
+}
+
+bool TakeReplInterrupt(void) {
+  bool pending = g_repl_interrupt != 0;
+  g_repl_interrupt = 0;
+  return pending;
+}
+
+void SetReplAwaitingContinuation(bool awaiting) {
+  g_repl_awaiting_continuation = awaiting ? 1 : 0;
+}
+
+bool ReplAwaitingContinuation(void) {
+  return g_repl_awaiting_continuation != 0;
+}
+
 Result RunString(VM* vm, const char* source) {
   Result result = RESULT_SUCCESS;
   vmResetExecutionStatus(vm);
@@ -701,46 +735,76 @@ Result RunREPL(VM* vm) {
   Handle* module = NewModule(vm, "@(REPL)");
   ASSERT(IS_OBJ_TYPE(module->value, OBJ_MODULE), OOPS);
   Module* _module = (Module*) AS_OBJ(module->value);
+  // A path makes runtime diagnostics (frames/tracebacks) show a REPL location
+  // instead of an anonymous "[at: line]" frame.
+  String* repl_path = newString(vm, "@REPL");
+  vmPushTempRef(vm, &repl_path->_super); // repl_path.
+  _module->path = repl_path;
+  vmPopTempRef(vm); // repl_path.
   initializeModule(vm, _module, true);
 
-  // A buffer to accumulate multiple lines from stdin.
+  // A buffer to accumulate multiple lines of a single submission.
   ByteBuffer lines;
   ByteBufferInit(&lines);
 
-  // Indicates if compilation failed due to an unexpected EOF, requiring
-  // additional lines to be appended to the buffer.
+  // Indicates that the compiler stopped at an EOF that more input can satisfy.
   bool need_more_lines = false;
 
-  bool done = false;
-  char* line;
-  do {
+  for (;;) {
     const char* listening = (!need_more_lines) ? ">>> " : "... ";
+    SetReplAwaitingContinuation(need_more_lines);
 
-    // Read a line from stdin.
+    // Read a line from stdin, using the configured prompt style.
+    char* line;
 #if defined(__linux) && defined(READLINE)
     line = saynaa_readline(vm, listening);
-
 #else
-    printfn(vm, listening);
+    if (printfn)
+      printfn(vm, listening);
     line = inputfn(vm);
 #endif
+    bool interrupted = TakeReplInterrupt();
+
+    if (interrupted) {
+      // Ctrl+C cancels the unfinished submission but never the session. The
+      // CLI signal handler still owns the "press ^C again to exit" policy.
+      if (printfn)
+        printfn(vm, "\n");
+      if (need_more_lines) {
+        ByteBufferClear(&lines, vm);
+        need_more_lines = false;
+      }
+      continue;
+    }
+
     if (line == NULL) {
-      if (printerrfn)
-        printerrfn(vm, "REPL failed to input.\n");
-      result = RESULT_RUNTIME_ERROR;
+      // readline() returns NULL both on EOF and when SIGINT interrupts a read.
+      // While collecting a block that means cancellation; at the primary
+      // prompt it is a clean exit. The default reader marks EOF with the EOF
+      // byte instead, so it never takes this branch for EOF.
+      if (printfn)
+        printfn(vm, "\n");
+      if (need_more_lines) {
+        ByteBufferClear(&lines, vm);
+        need_more_lines = false;
+        continue;
+      }
+      result = RESULT_SUCCESS;
       break;
     }
 
     // Stop the REPL if EOF is encountered.
     size_t line_length = strlen(line);
     if (line_length >= 1 && *(line + line_length - 1) == EOF) {
-      printfn(vm, "\n");
+      if (printfn)
+        printfn(vm, "\n");
       result = RESULT_SUCCESS;
       Realloc(vm, line, 0);
       break;
     }
 
-    // Skip compilation for empty lines.
+    // Skip compilation for empty lines; an empty continuation line is just a
+    // blank line inside the submission we are collecting.
     if (utilIsStringEmpty(line)) {
       if (need_more_lines)
         ASSERT(lines.count != 0, OOPS);
@@ -755,7 +819,8 @@ Result RunREPL(VM* vm) {
     Realloc(vm, line, 0);
     ByteBufferWrite(&lines, vm, '\0');
 
-    // Attempt to compile the accumulated buffer.
+    // The compiler distinguishes a complete submission from one that needs
+    // more lines and from one that is outright invalid.
     result = compile(vm, _module, (const char*) lines.data, &options);
 
     if (result == RESULT_UNEXPECTED_EOF) {
@@ -765,23 +830,38 @@ Result RunREPL(VM* vm) {
       continue;
     }
 
-    // If execution reaches here, compilation either succeeded or failed with a
-    // different error. Clear the buffer for the next input cycle.
+    // The submission is complete (successfully compiled or invalid). Either
+    // way start the next cycle with a fresh buffer and the primary prompt.
     need_more_lines = false;
     ByteBufferClear(&lines, vm);
 
     if (result != RESULT_SUCCESS)
       continue;
 
-    // The compiled source becomes the "@main" function of the module. Execute it.
+    // Each submission is executed as its own top-level fiber. Running it
+    // directly, like RunFile() does, keeps errors off the VM's bootstrap fiber
+    // so a recoverable exception cannot poison the next submission. Uncaught
+    // errors are reported by vmRunFiber() exactly once.
     Closure* _main = moduleGetMainFunction(vm, _module);
     ASSERT(_main != NULL, OOPS);
-    // Each REPL submission is its own top-level execution.
     vmResetExecutionStatus(vm);
-    result = vmCallFunction(vm, _main, 0, NULL, NULL);
 
-  } while (!done);
+    Fiber* fiber = newFiber(vm, _main);
+    vmPushTempRef(vm, &fiber->_super); // fiber.
+    vmPrepareFiber(vm, fiber, 0, NULL);
+    vmPopTempRef(vm); // fiber.
+    result = vmRunFiber(vm, fiber);
 
+    // Only a real fatal interpreter failure ends the session; a language level
+    // exception (GetExecutionStatus() == EXECUTION_EXCEPTION) is recoverable.
+    if (HasFatalError(vm)) {
+      result = RESULT_RUNTIME_ERROR;
+      break;
+    }
+  }
+
+  SetReplAwaitingContinuation(false);
+  ByteBufferClear(&lines, vm);
   releaseHandle(vm, module);
 
   return result;
@@ -1485,6 +1565,13 @@ static char* stdinRead(VM* vm) {
   ByteBufferInit(&buff);
   char c;
   do {
+    // A SIGINT while a partial line is being read cancels the read. The REPL
+    // will either discard the incomplete block or ignore the interruption at
+    // the primary prompt.
+    if (ReplInterruptPending()) {
+      ByteBufferClear(&buff, vm);
+      return NULL;
+    }
     c = (char) fgetc(stdin);
     if (c == '\n')
       break;

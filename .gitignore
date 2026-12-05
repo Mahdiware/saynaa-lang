@@ -60,6 +60,7 @@ references/
 /test/internal/fatal_boundary
 /test/internal/bytecode_validation
 /test/internal/public_api
+/test/internal/repl_regression
 
 # Debug files
 *.dSYM/
